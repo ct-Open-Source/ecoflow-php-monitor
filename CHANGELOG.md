@@ -1,0 +1,18 @@
+# Changelog
+
+## 1.6.0 – 2026-11-20
+
+First public release.
+
+- Web dashboard (live, day, month, year, history, daily profile, power distribution) with direct links
+- Carried-over values drawn dashed; daily measurement density shown
+- Warnings for missing data, a module delivering no power and missing or failed backups
+- Nightly backup (`backup.sh`) with systemd service and timer
+- Cache for completed days in the dashboard
+- systemd units for logger, dashboard and backup
+- `config.example.php`, `.gitignore`, documentation in English and German
+- Removed development leftovers
+
+## 1.5.4 – 2026-08
+
+Logger, state cache, minute scheduler, CSV/JSON/JSONL/SQLite writers, energy integration policy, command-line reports and tests (not published separately).

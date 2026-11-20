@@ -1,0 +1,11 @@
+[Unit]
+Description=EcoFlow PHP Monitor - Sicherung jede Nacht
+
+[Timer]
+OnCalendar=*-*-* 02:37:00
+# Verpasste Läufe (Raspi war aus) beim nächsten Start nachholen
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

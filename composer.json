@@ -1,0 +1,17 @@
+{
+    "name": "ecoflow/php-api",
+    "description": "EcoFlow PHP API",
+    "type": "project",
+    "require": {
+        "php": "^8.3",
+        "ext-curl": "*",
+        "ext-json": "*",
+        "ext-pdo_sqlite": "*",
+        "php-mqtt/client": "^2.3"
+    },
+    "autoload": {
+        "psr-4": {
+            "EcoFlow\\": "src/"
+        }
+    }
+}

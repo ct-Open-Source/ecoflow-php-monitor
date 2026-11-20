@@ -1,0 +1,31 @@
+# systemd-Unit für den Dauerbetrieb (Stand des produktiven Raspberry Pi).
+# Benutzer, Gruppe und Pfade bei Bedarf anpassen, dann:
+#   sudo cp systemd/ecoflow-monitor.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now ecoflow-monitor.service
+
+[Unit]
+Description=EcoFlow PHP Monitor
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+
+User=ll
+Group=users
+
+WorkingDirectory=/home/ll/ecoflow
+
+Environment=TZ=Europe/Berlin
+
+ExecStart=/usr/bin/php /home/ll/ecoflow/mqtt.php
+
+Restart=always
+RestartSec=10
+
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

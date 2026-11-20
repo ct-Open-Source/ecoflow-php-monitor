@@ -1,0 +1,23 @@
+# Zugangsdaten - niemals einchecken
+config.php
+
+# Laufzeitdaten
+database/*
+exports/*
+logs/*
+!database/.gitkeep
+!exports/.gitkeep
+!logs/.gitkeep
+
+# Composer-Abhängigkeiten (per "composer install" erzeugen)
+vendor/
+
+# Archive und Sicherungen
+*.zip
+*.tar.gz
+development-backups/
+chat-contexts/
+alt/
+
+# Dashboard-Zwischenspeicher
+dashboard/cache/

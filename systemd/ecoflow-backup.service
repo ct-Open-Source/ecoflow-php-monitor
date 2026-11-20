@@ -1,0 +1,27 @@
+# Nächtliche Sicherung des EcoFlow PHP Monitors.
+# Wird von ecoflow-backup.timer gestartet. Installation:
+#   sudo cp systemd/ecoflow-backup.service systemd/ecoflow-backup.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now ecoflow-backup.timer
+# Sofort testen:
+#   sudo systemctl start ecoflow-backup.service
+
+[Unit]
+Description=EcoFlow PHP Monitor - Sicherung
+# Nach einem Neustart ist die SSD evtl. noch nicht eingebunden:
+# bis zu sechs Versuche im Abstand von zehn Minuten.
+StartLimitIntervalSec=2h
+StartLimitBurst=6
+
+[Service]
+Restart=on-failure
+RestartSec=10min
+Type=oneshot
+User=ll
+Group=users
+WorkingDirectory=/home/ll/ecoflow
+Environment=TZ=Europe/Berlin
+Environment=ECOFLOW_BACKUP_DIR=/media/ll/kioxia/ecoflow-backup
+ExecStart=/usr/bin/bash /home/ll/ecoflow/backup.sh
+Nice=10
+IOSchedulingClass=idle

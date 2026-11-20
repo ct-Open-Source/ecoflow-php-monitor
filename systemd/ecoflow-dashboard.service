@@ -1,0 +1,40 @@
+# Web-Dashboard für den EcoFlow PHP Monitor (nur lesend, nur im Heimnetz).
+# Benutzer und Pfade bei Bedarf anpassen, dann:
+#   sudo cp systemd/ecoflow-dashboard.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now ecoflow-dashboard.service
+# Aufruf im Browser: http://<raspi>:8080/
+
+[Unit]
+Description=EcoFlow PHP Monitor - Dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+
+User=ll
+Group=users
+
+WorkingDirectory=/home/ll/ecoflow
+
+Environment=TZ=Europe/Berlin
+Environment=PHP_CLI_SERVER_WORKERS=2
+
+# Ausgeliefert wird ausschließlich dashboard/public/.
+# config.php, Datenbank und Exporte sind nicht über HTTP erreichbar.
+# -q: Seitenaufrufe nicht protokollieren (PHP-Fehler landen weiter im Journal).
+ExecStart=/usr/bin/php -q -S 0.0.0.0:8080 -t /home/ll/ecoflow/dashboard/public
+
+Restart=always
+RestartSec=10
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

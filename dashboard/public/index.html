@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ecoflow-Auswertung</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='7' fill='%23eda100'/%3E%3Cg stroke='%23eda100' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M16 2v4M16 26v4M2 16h4M26 16h4M6 6l3 3M23 23l3 3M6 26l3-3M23 9l3-3'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --surface-0: #f4f4f2;
+  --surface-1: #fcfcfb;
+  --border: #e3e2de;
+  --grid: #ecebe7;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted: #7a7974;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
+  --s5: #e87ba4; --s6: #008300; --s7: #6250d6; --s8: #e34948;
+  --good: #0a7d32; --warn: #b26b00; --bad: #c62828;
+  --accent: #2a78d6;
+  --s1-soft: #9ec5f4;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --surface-0: #111110;
+    --surface-1: #1a1a19;
+    --border: #2e2e2c;
+    --grid: #262624;
+    --text-primary: #f0efec;
+    --text-secondary: #c3c2b7;
+    --text-muted: #8f8e86;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
+    --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
+    --good: #3fb950; --warn: #d29922; --bad: #f85149;
+    --accent: #3987e5;
+    --s1-soft: #1f4f8a;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--surface-0); color: var(--text-primary);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+header {
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 14px 24px; background: var(--surface-1); border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 5;
+}
+header h1 { font-size: 17px; margin: 0; font-weight: 650; }
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--text-muted); }
+.dot.good { background: var(--good); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); }
+nav { display: flex; gap: 4px; margin-left: auto; flex-wrap: wrap; }
+nav button {
+  border: 1px solid transparent; background: none; color: var(--text-secondary);
+  padding: 6px 12px; border-radius: 8px; font: inherit; font-size: 14px; cursor: pointer;
+}
+nav button:hover { background: var(--surface-0); }
+nav button[aria-selected="true"] { background: var(--surface-0); color: var(--text-primary); border-color: var(--border); font-weight: 600; }
+main { max-width: 1280px; margin: 0 auto; padding: 20px 24px 48px; }
+section[hidden] { display: none; }
+.toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.toolbar h2 { font-size: 18px; margin: 0 12px 0 0; width: 190px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tab-distribution .toolbar h2 { width: auto; }
+#day-date { width: 150px; } #month-input { width: 170px; } #dist-month { width: 170px; }
+.toolbar button, .toolbar input, .toolbar select {
+  font: inherit; font-size: 14px; padding: 5px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary);
+}
+.toolbar button { cursor: pointer; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; height: 112px; overflow: hidden; }
+.tile .label, .tile .value { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .label { font-size: 12.5px; color: var(--text-secondary); }
+.tile .value { font-size: 24px; font-weight: 650; margin-top: 2px; }
+.tile .value small { font-size: 14px; font-weight: 500; color: var(--text-secondary); margin-left: 3px; }
+.tile .sub { font-size: 12.5px; line-height: 1.35; color: var(--text-muted); margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tile.hero { grid-column: span 2; }
+.tile.compact .value { font-size: 19px; padding-top: 4px; }
+.tile.hero .value { font-size: 38px; line-height: 1.15; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px 10px; margin-bottom: 16px; }
+.card h3 { font-size: 15px; margin: 0; font-weight: 620; }
+.card .desc { font-size: 13px; color: var(--text-secondary); margin: 2px 0 6px; }
+.legend { min-height: 20px; display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--text-secondary); margin: 4px 0 2px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { display: inline-block; width: 14px; height: 2px; border-radius: 1px; }
+.legend i.box { height: 10px; width: 10px; border-radius: 2px; }
+.legend i.tick { height: 3px; width: 12px; }
+.legend .key { margin-left: auto; gap: 6px; color: var(--text-muted); }
+.legend .key svg { margin-left: 8px; }
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart text { fill: var(--text-muted); font-size: 11.5px; }
+.chart .gridline { stroke: var(--grid); stroke-width: 1; }
+.chart .axis { stroke: var(--border); }
+.chart .ref { stroke: var(--text-muted); stroke-dasharray: 4 4; stroke-width: 1; }
+.chart .cross { stroke: var(--text-muted); stroke-width: 1; }
+.chart rect.bar { cursor: pointer; }
+.chart rect.bar:hover, .chart rect.bar.hover { filter: brightness(1.15); }
+.alerts { display: grid; gap: 10px; margin-bottom: 16px; }
+.alerts:empty { display: none; }
+.alert { display: flex; gap: 12px; align-items: flex-start; background: var(--surface-1); border: 1px solid var(--border);
+  border-left: 4px solid var(--warn); border-radius: 10px; padding: 10px 14px; }
+.alert.critical { border-left-color: var(--bad); }
+.alert .icon { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+  font-weight: 700; font-size: 14px; color: #fff; background: var(--warn); margin-top: 1px; }
+.alert.critical .icon { background: var(--bad); }
+.alert b { display: block; font-weight: 650; }
+.alert span { font-size: 13.5px; color: var(--text-secondary); }
+.empty { color: var(--text-muted); font-size: 14px; display: flex; align-items: center; justify-content: center; text-align: center; }
+#tooltip {
+  position: fixed; pointer-events: none; z-index: 20; display: none;
+  background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border);
+  border-radius: 8px; padding: 7px 10px; font-size: 13px; box-shadow: 0 4px 16px rgb(0 0 0 / .15);
+  min-width: 120px;
+}
+#tooltip .t { color: var(--text-secondary); font-size: 12px; margin-bottom: 3px; }
+#tooltip .row { display: flex; align-items: center; gap: 8px; }
+#tooltip .row b { font-weight: 650; }
+#tooltip .row span { color: var(--text-secondary); }
+#tooltip i { width: 12px; height: 2px; display: inline-block; border-radius: 1px; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th { color: var(--text-secondary); font-weight: 600; position: sticky; top: 0; background: var(--surface-1); }
+th:first-child, td:first-child { text-align: left; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--surface-0); }
+.tablewrap { max-height: 460px; overflow: auto; }
+.note { font-size: 13px; color: var(--text-secondary); }
+.pos { color: var(--text-primary); } .muted { color: var(--text-muted); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } nav { margin-left: 0; } }
+@media (max-width: 520px) {
+  main { padding: 14px 12px 40px; } header { padding: 10px 12px; }
+  .tiles { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tile { padding: 10px 11px; height: 100px; } .tile .value { font-size: 20px; } .tile.hero .value { font-size: 30px; }
+  .toolbar h2 { width: 100%; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Ecoflow-Auswertung</h1>
+  <span class="status" id="status"><span class="dot"></span><span>lädt …</span></span>
+  <nav role="tablist" id="nav">
+    <button role="tab" data-tab="live" aria-selected="true">Live</button>
+    <button role="tab" data-tab="day">Tag</button>
+    <button role="tab" data-tab="month">Monat</button>
+    <button role="tab" data-tab="year">Jahr</button>
+    <button role="tab" data-tab="history">Verlauf</button>
+    <button role="tab" data-tab="profile">Tagesprofil</button>
+    <button role="tab" data-tab="distribution">Leistung</button>
+  </nav>
+</header>
+
+<main>
+  <div class="alerts" id="alerts" role="alert" aria-live="polite"></div>
+  <!-- LIVE -->
+  <section id="tab-live">
+    <div class="tiles" id="live-tiles"></div>
+    <div class="card">
+      <h3>Heute</h3>
+      <div class="desc">Leistung je Modul im Minutenraster. Gestrichelt: Der Wechselrichter hat keinen neuen Wert gemeldet, gezeigt wird der zuletzt bekannte. Lücken bleiben Lücken.</div>
+      <div class="legend" id="live-legend"></div>
+      <div class="chart" id="live-chart"></div>
+    </div>
+  </section>
+
+  <!-- TAG -->
+  <section id="tab-day" hidden>
+    <div class="toolbar">
+      <h2 id="day-title">Tag</h2>
+      <button id="day-prev" aria-label="Vorheriger Tag">‹</button>
+      <input type="date" id="day-date">
+      <button id="day-next" aria-label="Nächster Tag">›</button>
+      <button id="day-today">Heute</button>
+    </div>
+    <div class="tiles" id="day-tiles"></div>
+    <div class="card">
+      <h3>Leistung</h3>
+      <div class="desc">Gestrichelt: Der Wechselrichter hat keinen neuen Wert gemeldet, gezeigt wird der zuletzt bekannte.</div>
+      <div class="legend" id="day-legend"></div>
+      <div class="chart" id="day-chart"></div>
+    </div>
+  </section>
+
+  <!-- MONAT -->
+  <section id="tab-month" hidden>
+    <div class="toolbar">
+      <h2 id="month-title">Monat</h2>
+      <button id="month-prev" aria-label="Vorheriger Monat">‹</button>
+      <input type="month" id="month-input">
+      <button id="month-next" aria-label="Nächster Monat">›</button>
+      <button id="month-now">Aktueller Monat</button>
+    </div>
+    <div class="tiles" id="month-tiles"></div>
+    <div class="card">
+      <h3>Tagesertrag</h3>
+      <div class="desc">Klick auf einen Tag öffnet die Tagesansicht. Tage ohne Messwerte bleiben leer.</div>
+      <div class="legend" id="month-legend"></div>
+      <div class="chart" id="month-energy"></div>
+    </div>
+    <div class="card">
+      <h3>Tagesmaximum</h3>
+      <div class="chart" id="month-max"></div>
+    </div>
+  </section>
+
+  <!-- JAHR -->
+  <section id="tab-year" hidden>
+    <div class="toolbar">
+      <h2 id="year-title">Jahr</h2>
+      <button id="year-prev" aria-label="Vorheriges Jahr">‹</button>
+      <button id="year-next" aria-label="Nächstes Jahr">›</button>
+    </div>
+    <div class="tiles" id="year-tiles"></div>
+    <div class="card">
+      <h3>Monatsertrag</h3>
+      <div class="desc">Summe der gemessenen Tage. Monate mit fehlenden Tagen sind im Tooltip gekennzeichnet. Klick öffnet den Monat.</div>
+      <div class="chart" id="year-energy"></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Durchschnitt je gemessenem Tag</h3>
+        <div class="desc">Vergleichbar auch bei unvollständigen Monaten.</div>
+        <div class="chart" id="year-avg"></div>
+      </div>
+      <div class="card">
+        <h3>Höchste Leistung im Monat</h3>
+        <div class="chart" id="year-max"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Monate</h3>
+      <div class="tablewrap"><table id="year-table"></table></div>
+    </div>
+  </section>
+
+  <!-- VERLAUF -->
+  <section id="tab-history" hidden>
+    <div class="tiles" id="hist-tiles"></div>
+    <div class="toolbar">
+      <h2 id="hist-title">Zeitraum</h2>
+      <button id="hist-prev" aria-label="Einen Monat zurück">‹</button>
+      <button id="hist-next" aria-label="Einen Monat vor">›</button>
+      <button id="hist-latest">Neueste</button>
+    </div>
+    <div class="card">
+      <h3>Tagesertrag</h3>
+      <div class="desc">Klick auf einen Tag öffnet die Tagesansicht.</div>
+      <div class="legend" id="hist-legend"></div>
+      <div class="chart" id="hist-energy"></div>
+    </div>
+    <div class="card">
+      <h3>Tagesmaximum</h3>
+      <div class="desc">Höchste Gesamtleistung des Tages.</div>
+      <div class="chart" id="hist-max"></div>
+    </div>
+    <div class="card">
+      <h3>Tage im Zeitraum</h3>
+      <div class="tablewrap"><table id="hist-table"></table></div>
+    </div>
+  </section>
+
+  <!-- PROFIL -->
+  <section id="tab-profile" hidden>
+    <div class="card">
+      <h3>Typischer Tagesverlauf je Monat</h3>
+      <div class="desc">Durchschnittliche Leistung je Viertelstunde, gemittelt über alle Tage mit Messwerten.</div>
+      <div class="legend" id="prof-legend"></div>
+      <div class="chart" id="prof-chart"></div>
+    </div>
+  </section>
+
+  <!-- VERTEILUNG -->
+  <section id="tab-distribution" hidden>
+    <div class="toolbar">
+      <h2>Leistungsverteilung</h2>
+      <select id="dist-month"></select>
+    </div>
+    <div class="tiles" id="dist-tiles"></div>
+    <div class="card">
+      <h3>Betriebsstunden je Leistungsbereich</h3>
+      <div class="desc">Wie lange der Wechselrichter in welchem 50-W-Bereich gearbeitet hat (ab 5 W).</div>
+      <div class="chart" id="dist-chart"></div>
+    </div>
+  </section>
+</main>
+
+<div id="tooltip" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+
+/* ===================================================================== */
+/* Hilfsfunktionen                                                       */
+/* ===================================================================== */
+
+const TZ = "Europe/Berlin";
+const fmtTime = new Intl.DateTimeFormat("de-DE", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
+const fmtDate = new Intl.DateTimeFormat("de-DE", { timeZone: TZ, weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" });
+const fmtDateShort = new Intl.DateTimeFormat("de-DE", { timeZone: TZ, day: "2-digit", month: "2-digit" });
+const fmtMonth = new Intl.DateTimeFormat("de-DE", { timeZone: "UTC", month: "long", year: "numeric" });
+const nf = (d) => new Intl.NumberFormat("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
+const n0 = nf(0), n1 = nf(1), n2 = nf(2);
+
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const SERIES = ["--s1", "--s2", "--s3", "--s4", "--s5", "--s6", "--s7", "--s8"];
+const color = (i) => `var(${SERIES[i % SERIES.length]})`;
+
+const $ = (id) => document.getElementById(id);
+function el(tag, attrs = {}, text) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+const SVGNS = "http://www.w3.org/2000/svg";
+function sv(tag, attrs = {}) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  return e;
+}
+
+async function api(params) {
+  const r = await fetch("api.php?" + new URLSearchParams(params), { cache: "no-store" });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+function localDateStr(d = new Date()) {
+  const p = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(d);
+  const g = (t) => p.find((x) => x.type === t).value;
+  return `${g("year")}-${g("month")}-${g("day")}`;
+}
+function addDays(dateStr, n) {
+  const d = new Date(dateStr + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+/** Mitternacht (lokal) eines Datums als Unix-Zeit. */
+function midnight(dateStr) {
+  const guess = Date.parse(dateStr + "T00:00:00Z") / 1000;
+  for (const off of [-3600, -7200, 0]) {
+    const t = guess + off;
+    if (localDateStr(new Date(t * 1000)) === dateStr && fmtTime.format(new Date(t * 1000)) === "00:00") return t;
+  }
+  return guess - 3600;
+}
+const monthLabel = (ym) => fmtMonth.format(new Date(ym + "-15T00:00:00Z"));
+
+function niceTicks(max, count = 5) {
+  if (!(max > 0)) return { max: 1, ticks: [0, 1] };
+  const raw = max / count;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw);
+  const top = Math.ceil(max / step) * step;
+  const ticks = [];
+  for (let v = 0; v <= top + 1e-9; v += step) ticks.push(+v.toFixed(6));
+  return { max: top, ticks };
+}
+
+/* ---------- Tooltip ---------- */
+const tip = $("tooltip");
+function showTip(evt, title, rows) {
+  tip.replaceChildren();
+  tip.append(el("div", { class: "t" }, title));
+  for (const r of rows) {
+    const row = el("div", { class: "row" });
+    if (r.color) { const i = el("i"); i.style.background = r.color; row.append(i); }
+    row.append(el("b", {}, r.value));
+    if (r.label) row.append(el("span", {}, r.label));
+    tip.append(row);
+  }
+  tip.style.display = "block";
+  const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = evt.clientX + pad, y = evt.clientY + pad;
+  if (x + w > innerWidth - 8) x = evt.clientX - w - pad;
+  if (y + h > innerHeight - 8) y = evt.clientY - h - pad;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+const hideTip = () => (tip.style.display = "none");
+
+function svgKey(dashed) {
+  const k = sv("svg", { width: 22, height: 8, "aria-hidden": "true" });
+  k.append(sv("line", { x1: 1, x2: 21, y1: 4, y2: 4, stroke: "var(--text-secondary)", "stroke-width": dashed ? 1.25 : 2, "stroke-dasharray": dashed ? "3 3" : "none" }));
+  return k;
+}
+function emptyChart(container, height, text) {
+  container.replaceChildren();
+  const e = el("div", { class: "empty" }, text);
+  e.style.height = height + "px";
+  container.append(e);
+}
+function legend(container, items) {
+  container.replaceChildren();
+  for (const it of items) {
+    const s = el("span");
+    const i = el("i", { class: it.kind || "" });
+    i.style.background = it.color;
+    s.append(i, document.createTextNode(it.name));
+    container.append(s);
+  }
+}
+
+/* ===================================================================== */
+/* Liniendiagramm mit Fadenkreuz                                          */
+/* ===================================================================== */
+/*
+  opts = {
+    x: [..] Zahlen, series: [{name, color, values:[..]}],
+    xMin, xMax, xTicks: [{v, label}], xFormat: (v)=>string,
+    unit: "W", digits: 1, yMax, gapAfter: Sekunden (Linie unterbrechen),
+    refY: Zahl (Referenzlinie), height
+  }
+*/
+function lineChart(container, opts) {
+  container.replaceChildren();
+  const W = Math.max(320, container.clientWidth), H = opts.height || 280;
+  const m = { l: 48, r: 14, t: 10, b: 26 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+
+  let dataMax = 0;
+  for (const s of opts.series) for (const v of s.values) if (v != null && v > dataMax) dataMax = v;
+  if (!opts.x.length) { emptyChart(container, H, "Keine Messwerte für diesen Zeitraum."); return; }
+  const { max: yMax, ticks } = niceTicks(opts.yMax ?? (dataMax * 1.05 || 1));
+  const xMin = opts.xMin ?? opts.x[0], xMax = opts.xMax ?? opts.x[opts.x.length - 1];
+  const X = (v) => m.l + ((v - xMin) / (xMax - xMin || 1)) * iw;
+  const Y = (v) => m.t + ih - (v / yMax) * ih;
+
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img" });
+  for (const t of ticks) {
+    svg.append(sv("line", { class: "gridline", x1: m.l, x2: m.l + iw, y1: Y(t), y2: Y(t) }));
+    const tx = sv("text", { x: m.l - 6, y: Y(t) + 4, "text-anchor": "end" });
+    tx.textContent = n0.format(t) + (t === ticks[ticks.length - 1] && opts.unit ? " " + opts.unit : "");
+    svg.append(tx);
+  }
+  for (const t of opts.xTicks || []) {
+    if (t.v < xMin || t.v > xMax) continue;
+    const tx = sv("text", { x: X(t.v), y: H - 6, "text-anchor": "middle" });
+    tx.textContent = t.label;
+    svg.append(tx);
+  }
+  svg.append(sv("line", { class: "axis", x1: m.l, x2: m.l + iw, y1: m.t + ih, y2: m.t + ih }));
+  if (opts.refY != null) svg.append(sv("line", { class: "ref", x1: m.l, x2: m.l + iw, y1: Y(opts.refY), y2: Y(opts.refY) }));
+
+  const gap = opts.gapAfter ?? Infinity;
+  const FRESH = 60;
+  const isFresh = (s, i) => !s.ages || (s.ages[i] != null && s.ages[i] < FRESH);
+  for (const s of opts.series) {
+    // Ohne Altersangabe: eine durchgezogene Linie.
+    // Mit Altersangabe: Abschnitte zu einem neuen Messwert durchgezogen,
+    // fortgeschriebene (wiederholte) Werte dünn und gestrichelt.
+    let solid = "", dashed = "", prevX = null, prevV = null;
+    const marks = [];
+    s.values.forEach((v, i) => {
+      const xv = opts.x[i];
+      const inRange = xv >= xMin && xv <= xMax;
+      const connected = inRange && v != null && prevV != null && prevX != null && xv - prevX <= gap;
+      if (connected) {
+        const seg = "M" + X(prevX).toFixed(1) + "," + Y(prevV).toFixed(1) + "L" + X(xv).toFixed(1) + "," + Y(v).toFixed(1);
+        if (isFresh(s, i)) solid += seg; else dashed += seg;
+      }
+      if (s.ages && inRange && v != null && isFresh(s, i)) {
+        const prevHeld = i === 0 || !isFresh(s, i - 1);
+        const nextHeld = i === s.values.length - 1 || !isFresh(s, i + 1);
+        if (prevHeld || nextHeld) marks.push([X(xv), Y(v)]);
+      }
+      if (inRange && v != null) { prevX = xv; prevV = v; } else { prevX = null; prevV = null; }
+    });
+    if (dashed) svg.append(sv("path", { d: dashed, fill: "none", stroke: s.color, "stroke-width": 1.25, "stroke-dasharray": "3 3", opacity: 0.85 }));
+    if (solid) svg.append(sv("path", { d: solid, fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    for (const [mx, my] of marks) svg.append(sv("circle", { cx: mx, cy: my, r: 3, fill: s.color, stroke: css("--surface-1"), "stroke-width": 1.5 }));
+  }
+
+  const cross = sv("line", { class: "cross", y1: m.t, y2: m.t + ih, visibility: "hidden" });
+  const dots = opts.series.map((s) => sv("circle", { r: 4, fill: s.color, stroke: css("--surface-1"), "stroke-width": 2, visibility: "hidden" }));
+  svg.append(cross, ...dots);
+  const hit = sv("rect", { x: m.l, y: m.t, width: iw, height: ih, fill: "transparent" });
+  svg.append(hit);
+
+  const xs = opts.x;
+  function nearest(px) {
+    const v = xMin + ((px - m.l) / iw) * (xMax - xMin);
+    let lo = 0, hi = xs.length - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; xs[mid] < v ? (lo = mid) : (hi = mid); }
+    return Math.abs(xs[lo] - v) <= Math.abs(xs[hi] - v) ? lo : hi;
+  }
+  hit.addEventListener("pointermove", (e) => {
+    const r = svg.getBoundingClientRect();
+    const px = ((e.clientX - r.left) / r.width) * W;
+    const i = nearest(px);
+    const cx = X(xs[i]);
+    cross.setAttribute("x1", cx); cross.setAttribute("x2", cx); cross.setAttribute("visibility", "visible");
+    const rows = [];
+    opts.series.forEach((s, k) => {
+      const v = s.values[i];
+      if (v == null) { dots[k].setAttribute("visibility", "hidden"); return; }
+      dots[k].setAttribute("cx", cx); dots[k].setAttribute("cy", Y(v)); dots[k].setAttribute("visibility", "visible");
+      let label = s.name;
+      if (s.ages) {
+        const a = s.ages[i];
+        label += a == null ? " · Alter unbekannt" : a < FRESH ? " · gemessen" : ` · fortgeschrieben, Wert von ${fmtTime.format(new Date((xs[i] - a) * 1000))} Uhr`;
+      }
+      rows.push({ color: s.color, value: nf(opts.digits ?? 0).format(v) + (opts.unit ? " " + opts.unit : ""), label });
+    });
+    showTip(e, opts.xFormat ? opts.xFormat(xs[i]) : String(xs[i]), rows.length ? rows : [{ value: "kein Wert" }]);
+  });
+  hit.addEventListener("pointerleave", () => {
+    hideTip(); cross.setAttribute("visibility", "hidden");
+    dots.forEach((d) => d.setAttribute("visibility", "hidden"));
+  });
+  container.append(svg);
+}
+
+/* ===================================================================== */
+/* Balkendiagramm                                                        */
+/* ===================================================================== */
+/*
+  opts = {
+    labels: [..], series: [{name, color, values}], (gruppiert nebeneinander)
+    markers: {name, color, values} (optional, waagerechter Strich je Balken),
+    unit, digits, tipTitle: (i)=>string, onClick: (i)=>void,
+    labelEvery: n, height, refY, yMax
+  }
+*/
+function barChart(container, opts) {
+  container.replaceChildren();
+  const W = Math.max(320, container.clientWidth), H = opts.height || 260;
+  const m = { l: 48, r: 10, t: 10, b: 26 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const n = opts.labels.length;
+  if (!n) { emptyChart(container, H, "Keine Daten."); return; }
+
+  let dataMax = 0;
+  for (const s of opts.series) for (const v of s.values) if (v > dataMax) dataMax = v;
+  if (opts.markers) for (const v of opts.markers.values) if (v > dataMax) dataMax = v;
+  const { max: yMax, ticks } = niceTicks(opts.yMax ?? (dataMax * 1.05 || 1));
+  const Y = (v) => m.t + ih - (v / yMax) * ih;
+
+  const slot = iw / n;
+  const groupW = Math.max(1, slot - Math.min(8, slot * 0.25));
+  const barW = Math.max(1, (groupW - 2 * (opts.series.length - 1)) / opts.series.length);
+  const radius = Math.min(4, barW / 2);
+
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img" });
+  for (const t of ticks) {
+    svg.append(sv("line", { class: "gridline", x1: m.l, x2: m.l + iw, y1: Y(t), y2: Y(t) }));
+    const tx = sv("text", { x: m.l - 6, y: Y(t) + 4, "text-anchor": "end" });
+    tx.textContent = nf(t < 10 && yMax <= 10 ? 1 : 0).format(t) + (t === ticks[ticks.length - 1] && opts.unit ? " " + opts.unit : "");
+    svg.append(tx);
+  }
+  const every = opts.labelEvery || Math.ceil(n / Math.max(1, Math.floor(iw / 60)));
+  opts.labels.forEach((lab, i) => {
+    if (i % every) return;
+    const tx = sv("text", { x: m.l + slot * i + slot / 2, y: H - 6, "text-anchor": "middle" });
+    tx.textContent = lab;
+    svg.append(tx);
+  });
+
+  /* Balken mit 4px gerundetem Ende, unten bündig an der Grundlinie */
+  const barPath = (x, y, w, h) => {
+    const r = Math.min(radius, h);
+    return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+  };
+
+  const groups = [];
+  for (let i = 0; i < n; i++) {
+    const g = sv("g");
+    const gx = m.l + slot * i + (slot - groupW) / 2;
+    opts.series.forEach((s, k) => {
+      const v = s.values[i];
+      if (v == null || v <= 0) return;
+      const x = gx + k * (barW + 2), y = Y(v), h = m.t + ih - y;
+      g.append(sv("path", { d: barPath(x, y, barW, Math.max(h, 0.5)), fill: (s.colors && s.colors[i]) || s.color }));
+    });
+    if (opts.markers && opts.markers.values[i] != null) {
+      const y = Y(opts.markers.values[i]);
+      g.append(sv("line", { x1: gx - 1, x2: gx + groupW + 1, y1: y, y2: y, stroke: css("--surface-1"), "stroke-width": 5, "stroke-linecap": "round" }));
+      g.append(sv("line", { x1: gx - 1, x2: gx + groupW + 1, y1: y, y2: y, stroke: opts.markers.color, "stroke-width": 2.5, "stroke-linecap": "round" }));
+    }
+    if (opts.filler && opts.filler(i)) { groups.push(g); continue; }
+    const hit = sv("rect", { class: "bar", x: m.l + slot * i, y: m.t, width: slot, height: ih, fill: "transparent", tabindex: 0 });
+    const rows = () => {
+      const r = opts.series.map((s) => ({ color: s.color, value: s.values[i] == null ? "–" : nf(opts.digits ?? 1).format(s.values[i]) + (opts.unit ? " " + opts.unit : ""), label: s.name }));
+      if (opts.extraRows) r.push(...opts.extraRows(i));
+      if (opts.markers) r.push({ color: opts.markers.color, value: opts.markers.values[i] == null ? "–" : nf(opts.digits ?? 1).format(opts.markers.values[i]) + (opts.unit ? " " + opts.unit : ""), label: opts.markers.name });
+      return r;
+    };
+    const enter = (e) => { g.style.filter = "brightness(1.15)"; showTip(e, opts.tipTitle ? opts.tipTitle(i) : opts.labels[i], rows()); };
+    hit.addEventListener("pointermove", enter);
+    hit.addEventListener("pointerleave", () => { g.style.filter = ""; hideTip(); });
+    hit.addEventListener("focus", () => { const b = hit.getBoundingClientRect(); enter({ clientX: b.left + b.width / 2, clientY: b.top + 20 }); });
+    hit.addEventListener("blur", () => { g.style.filter = ""; hideTip(); });
+    if (opts.onClick) {
+      hit.addEventListener("click", () => { hideTip(); opts.onClick(i); });
+      hit.addEventListener("keydown", (e) => { if (e.key === "Enter") opts.onClick(i); });
+    }
+    groups.push(g, hit);
+  }
+  svg.append(...groups);
+  svg.append(sv("line", { class: "axis", x1: m.l, x2: m.l + iw, y1: m.t + ih, y2: m.t + ih }));
+  if (opts.refY != null) svg.append(sv("line", { class: "ref", x1: m.l, x2: m.l + iw, y1: Y(opts.refY), y2: Y(opts.refY) }));
+  container.append(svg);
+}
+
+/* ===================================================================== */
+/* Kacheln                                                               */
+/* ===================================================================== */
+
+function tiles(container, list) {
+  container.replaceChildren();
+  for (const t of list) {
+    const d = el("div", { class: "tile" + (t.hero ? " hero" : "") + (t.compact ? " compact" : "") });
+    d.append(el("div", { class: "label" }, t.label));
+    const v = el("div", { class: "value" }, t.value);
+    if (t.unit) v.append(el("small", {}, t.unit));
+    d.append(v);
+    if (t.sub) d.append(el("div", { class: "sub" }, t.sub));
+    container.append(d);
+  }
+}
+// Tage, an denen weniger als ein Viertel der Minuten einen neuen Wert brachte
+const LOW_DENSITY = 0.25;
+const lowDensity = (d) => d && d.freshMinutesShare != null && d.freshMinutesShare < LOW_DENSITY;
+const densityText = (d) => d && d.freshMinutesShare != null ? n0.format(d.freshMinutesShare * 100) + " %" : "–";
+const qualityRows = (d) => d ? [{ value: densityText(d), label: "Messdichte" + (lowDensity(d) ? " (gering)" : "") }] : [];
+const appDiffRows = (d) => d && d.appKwh != null ? [{ value: fmtAppDiff(d.energyKwh, d.appKwh), label: "Abweichung zur App" }] : [];
+/*
+ * Unter 1 kWh werden Erträge in Wh angezeigt und Abweichungen zur App als
+ * Differenz in Wh statt in Prozent: Bei kleinen Tageserträgen machen schon
+ * ein, zwei Wattstunden mehrere Prozent aus, das täuscht Ungenauigkeit vor.
+ */
+const SMALL_KWH = 1;
+function energyParts(kwh) {
+  if (kwh == null) return { value: "–", unit: "" };
+  if (kwh >= SMALL_KWH) return { value: n2.format(kwh), unit: "kWh" };
+  const wh = kwh * 1000;
+  return { value: (wh < 100 ? n1 : n0).format(wh), unit: "Wh" };
+}
+const fmtEnergy = (kwh) => { const e = energyParts(kwh); return e.unit ? `${e.value} ${e.unit}` : e.value; };
+const sign = (v) => (v > 0 ? "+" : v < 0 ? "−" : "±");
+function appDiffParts(localKwh, appKwh) {
+  if (localKwh == null || appKwh == null || appKwh <= 0) return { value: "–", unit: "" };
+  const d = localKwh - appKwh;
+  if (appKwh < SMALL_KWH) { const wh = Math.abs(d) * 1000; return { value: sign(d) + (wh < 10 ? n1 : n0).format(wh), unit: "Wh" }; }
+  return { value: sign(d) + n1.format(Math.abs(d / appKwh * 100)), unit: "%" };
+}
+const fmtAppDiff = (l, a) => { const p = appDiffParts(l, a); return p.unit ? `${p.value} ${p.unit}` : p.value; };
+/** kWh mit drei Nachkommastellen unter 1 kWh, sonst zwei (Tabellen) */
+const fmtKwhTable = (v) => (v == null ? "–" : v < SMALL_KWH ? nf(3).format(v) : n2.format(v));
+const fmtKwh = (v) => (v == null ? "–" : n2.format(v));
+const fmtW = (v) => (v == null ? "–" : n0.format(v));
+const timeOf = (ts) => (ts ? fmtTime.format(new Date(ts * 1000)) : "–");
+
+/* ===================================================================== */
+/* Tagesdiagramme (Live und Tag)                                          */
+/* ===================================================================== */
+
+function dayCharts(dayData, chartEl, legendEl) {
+  const s = dayData.summary, rows = dayData.series;
+  const x = rows.map((r) => r[0]);
+  const start = midnight(dayData.date);
+  // Sichtbarer Bereich: eine Stunde vor erster bis eine Stunde nach letzter Erzeugung
+  let from = s.firstProduction ? s.firstProduction - 3600 : start + 6 * 3600;
+  let to = s.lastProduction ? s.lastProduction + 3600 : start + 20 * 3600;
+  if (dayData.date === localDateStr()) to = Math.max(to, Math.min(Date.now() / 1000 + 1800, start + 86400));
+  from = Math.max(start, Math.floor((from - start) / 3600) * 3600 + start);
+  to = Math.min(start + 86400, Math.ceil((to - start) / 3600) * 3600 + start);
+  const span = (to - from) / 3600;
+  const stepH = span > 12 ? 2 : 1;
+  const xTicks = [];
+  for (let t = from; t <= to; t += stepH * 3600) xTicks.push({ v: t, label: fmtTime.format(new Date(t * 1000)) });
+
+  const series = [
+    { name: "Modul 1", color: color(0), values: rows.map((r) => r[1]), ages: rows.map((r) => r[5]) },
+    { name: "Modul 2", color: color(1), values: rows.map((r) => r[2]), ages: rows.map((r) => r[6]) },
+  ];
+  legend(legendEl, series);
+  const key = el("span", { class: "key" });
+  key.append(
+    svgKey(false), document.createTextNode("neuer Messwert"),
+    svgKey(true), document.createTextNode("letzter Wert fortgeschrieben")
+  );
+  legendEl.append(key);
+  lineChart(chartEl, {
+    x, series, xMin: from, xMax: to, xTicks, unit: "W", digits: 1, gapAfter: 90,
+    xFormat: (v) => fmtTime.format(new Date(v * 1000)) + " Uhr", height: 300,
+  });
+}
+
+/* ===================================================================== */
+/* Live                                                                  */
+/* ===================================================================== */
+
+function renderAlerts(list) {
+  const box = $("alerts");
+  box.replaceChildren();
+  for (const a of list || []) {
+    const d = el("div", { class: "alert " + (a.level === "critical" ? "critical" : "warning") });
+    d.append(el("div", { class: "icon", "aria-hidden": "true" }, "!"));
+    const t = el("div");
+    t.append(el("b", {}, (a.level === "critical" ? "Störung: " : "Hinweis: ") + a.title));
+    t.append(el("span", {}, a.text));
+    d.append(t);
+    box.append(d);
+  }
+}
+
+let liveTimer = null;
+function ageText(min) {
+  if (min < 60) return min + " min";
+  if (min < 48 * 60) return n0.format(Math.floor(min / 60)) + " h";
+  return n0.format(Math.floor(min / 1440)) + " Tagen";
+}
+async function loadLive() {
+  try {
+    const d = await api({ action: "live" });
+    renderAlerts(d.alerts);
+    const l = d.latest || {};
+    const s = d.today.summary;
+    const ageMin = l.timestamp ? Math.round((d.serverTime - l.timestamp) / 60) : null;
+
+    const st = $("status");
+    const dot = st.querySelector(".dot"), txt = st.querySelector("span:last-child");
+    dot.className = "dot " + (ageMin == null ? "bad" : ageMin <= 3 ? "good" : ageMin <= 20 ? "warn" : "bad");
+    txt.textContent = ageMin == null ? "keine Daten" :
+      ageMin <= 3 ? `aktuell · ${timeOf(l.timestamp)} Uhr` : `letzter Messpunkt vor ${ageText(ageMin)} (${fmtDateShort.format(new Date(l.timestamp * 1000))}, ${timeOf(l.timestamp)} Uhr)`;
+
+    const rssi = l.wifiRssi;
+    const rssiTxt = rssi == null ? "" : rssi >= -60 ? "gut" : rssi >= -75 ? "mittel" : "schwach";
+    tiles($("live-tiles"), [
+      { hero: true, label: "Leistung jetzt", value: fmtW(l.pvTotalPower), unit: "W", sub: ageMin != null && ageMin > 20 ? `Wert von ${timeOf(l.timestamp)} Uhr – seitdem keine Daten` : l.status === "PANEL_FEED_GRID" ? "speist ein" : (l.status || "Status unbekannt") },
+      { label: "Modul 1", value: fmtW(l.pv1Power), unit: "W", sub: l.pv1Voltage ? n1.format(l.pv1Voltage) + " V" : "" },
+      { label: "Modul 2", value: fmtW(l.pv2Power), unit: "W", sub: l.pv2Voltage ? n1.format(l.pv2Voltage) + " V" : "" },
+      { label: "Heute erzeugt", ...energyParts(s.energyKwh), sub: s.freshMinutesShare != null ? `${n0.format(s.freshMinutesShare * 100)} % der Minuten neu gemessen` : s.points + " Messpunkte" },
+      { label: "Heutiges Maximum", value: fmtW(s.maxPower), unit: "W", sub: s.maxTime ? timeOf(s.maxTime) + " Uhr" : "" },
+      { label: "Netz", value: l.gridVoltage ? n1.format(l.gridVoltage) : "–", unit: "V", sub: l.gridFrequency ? n2.format(l.gridFrequency) + " Hz" : "" },
+      { label: "WLAN", value: rssi == null ? "–" : String(rssi), unit: "dBm", sub: rssiTxt },
+    ]);
+    dayCharts(d.today, $("live-chart"), $("live-legend"));
+  } catch (e) {
+    const st = $("status");
+    st.querySelector(".dot").className = "dot bad";
+    st.querySelector("span:last-child").textContent = "Fehler: " + e.message;
+  }
+}
+
+/* ===================================================================== */
+/* Tag                                                                   */
+/* ===================================================================== */
+
+let currentDay = localDateStr();
+async function loadDay(date) {
+  currentDay = date;
+  setHash("day", date);
+  $("day-date").value = date;
+  $("day-title").textContent = fmtDate.format(new Date(date + "T12:00:00Z"));
+  $("day-next").disabled = date >= localDateStr();
+  const d = await api({ action: "day", date });
+  const s = d.summary;
+  tiles($("day-tiles"), [
+    { label: "Ertrag", ...energyParts(s.energyKwh),
+      sub: s.appKwh != null ? `App: ${fmtEnergy(s.appKwh)} (${fmtAppDiff(s.energyKwh, s.appKwh)})` : "kein App-Wert hinterlegt" },
+    { label: "Maximum", value: fmtW(s.maxPower), unit: "W", sub: s.maxTime ? timeOf(s.maxTime) + " Uhr" : "" },
+    { label: "Modul 1 / Modul 2", compact: true,
+      ...(Math.max(s.pv1Kwh ?? 0, s.pv2Kwh ?? 0) < SMALL_KWH
+        ? { value: `${n0.format((s.pv1Kwh ?? 0) * 1000)} / ${n0.format((s.pv2Kwh ?? 0) * 1000)}`, unit: "Wh" }
+        : { value: `${fmtKwh(s.pv1Kwh)} / ${fmtKwh(s.pv2Kwh)}`, unit: "kWh" }),
+      sub: s.maxPv1 != null ? `max. ${fmtW(s.maxPv1)} / ${fmtW(s.maxPv2)} W` : "" },
+    { label: "Erzeugung", compact: true, value: s.firstProduction ? `${timeOf(s.firstProduction)}–${timeOf(s.lastProduction)}` : "–",
+      sub: s.firstProduction ? n1.format((s.lastProduction - s.firstProduction) / 3600) + " Stunden" : "" },
+    { label: "Abdeckung", value: s.coverage != null ? n0.format(s.coverage * 100) : "–", unit: "%",
+      sub: `${s.excludedIntervals} Intervalle nicht integriert` },
+    { label: "Messdichte", value: s.freshMinutesShare != null ? n0.format(s.freshMinutesShare * 100) : "–", unit: "%",
+      sub: "der Erzeugungsminuten mit neuem Leistungswert" },
+  ]);
+  dayCharts(d, $("day-chart"), $("day-legend"));
+}
+$("day-prev").onclick = () => loadDay(addDays(currentDay, -1));
+$("day-next").onclick = () => loadDay(addDays(currentDay, 1));
+$("day-today").onclick = () => loadDay(localDateStr());
+$("day-date").onchange = (e) => e.target.value && loadDay(e.target.value);
+
+/* ===================================================================== */
+/* Verlauf                                                               */
+/* ===================================================================== */
+
+let daysCache = null;
+async function getDays() {
+  if (!daysCache || Date.now() - daysCache.t > 5 * 60 * 1000) daysCache = { t: Date.now(), data: await api({ action: "days" }) };
+  return daysCache.data.days;
+}
+const dShort = (iso) => fmtDateShort.format(new Date(iso + "T12:00:00Z"));
+const dLong = (iso) => fmtDate.format(new Date(iso + "T12:00:00Z"));
+
+const MONTHS_SHORT = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
+const daysInMonth = (ym) => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate();
+function addMonths(ym, n) {
+  const d = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1));
+  return d.toISOString().slice(0, 7);
+}
+const sum = (arr, f) => arr.reduce((a, x) => a + (f(x) ?? 0), 0);
+
+// Verlauf: Fenster aus zwei Kalendermonaten, monatsweise verschiebbar.
+// Immer 62 Plätze, damit das Diagramm beim Blättern nicht springt.
+let histEnd = null;
+async function loadHistory(end) {
+  const days = await getDays();
+  if (!days.length) return;
+  const firstYm = days[0].date.slice(0, 7), lastYm = days[days.length - 1].date.slice(0, 7);
+  histEnd = end ?? histEnd ?? lastYm;
+  if (histEnd > lastYm) histEnd = lastYm;
+  if (histEnd < addMonths(firstYm, 1)) histEnd = addMonths(firstYm, 1);
+  const startYm = addMonths(histEnd, -1);
+  setHash("history", histEnd);
+
+  // Gesamtwerte über alle Tage
+  const total = sum(days, (d) => d.energyKwh);
+  const best = days.reduce((a, d) => (d.energyKwh > a.energyKwh ? d : a), days[0]);
+  const maxDay = days.reduce((a, d) => ((d.maxPower ?? 0) > (a.maxPower ?? 0) ? d : a), days[0]);
+  const withAppAll = days.filter((d) => d.appKwh != null);
+  const sumLocal = sum(withAppAll, (d) => d.energyKwh), sumApp = sum(withAppAll, (d) => d.appKwh);
+  tiles($("hist-tiles"), [
+    { label: "Gesamt seit " + dShort(days[0].date), value: n1.format(total), unit: "kWh", sub: days.length + " Tage mit Messwerten" },
+    { label: "Durchschnitt", value: n2.format(total / days.length), unit: "kWh/Tag" },
+    { label: "Bester Tag", value: n2.format(best.energyKwh), unit: "kWh", sub: dLong(best.date) },
+    { label: "Höchste Leistung", value: fmtW(maxDay.maxPower), unit: "W", sub: `${dShort(maxDay.date)}, ${timeOf(maxDay.maxTime)} Uhr` },
+    { label: "Abweichung zur App", ...appDiffParts(withAppAll.length ? sumLocal : null, withAppAll.length ? sumApp : null),
+      sub: withAppAll.length ? `über ${withAppAll.length} Tage mit App-Wert` : "keine App-Werte hinterlegt" },
+  ]);
+
+  // Fenster
+  const ms = [startYm, histEnd];
+  $("hist-title").textContent = `${MONTHS_SHORT[+startYm.slice(5) - 1]}${startYm.slice(0, 4) !== histEnd.slice(0, 4) ? " " + startYm.slice(0, 4) : ""} – ${MONTHS_SHORT[+histEnd.slice(5) - 1]} ${histEnd.slice(0, 4)}`;
+  $("hist-prev").disabled = startYm <= firstYm;
+  $("hist-next").disabled = histEnd >= lastYm;
+  $("hist-latest").disabled = histEnd >= lastYm;
+
+  const byDate = Object.fromEntries(days.map((d) => [d.date, d]));
+  const dates = ms.flatMap((ym) => [...Array(daysInMonth(ym)).keys()].map((i) => `${ym}-${String(i + 1).padStart(2, "0")}`));
+  const SLOTS = 62, n = dates.length;
+  const pad = (arr, fill) => [...arr, ...new Array(SLOTS - arr.length).fill(fill)];
+  const win = dates.map((d) => byDate[d] || null);
+  const labels = pad(dates.map((d) => {
+    const day = +d.slice(8);
+    return day === 1 ? `1. ${MONTHS_SHORT[+d.slice(5, 7) - 1]}` : [8, 15, 22].includes(day) ? String(day) : "";
+  }), "");
+  const filler = (i) => i >= n;
+  const tipT = (i) => win[i] ? dLong(dates[i]) : `${dLong(dates[i])} · keine Messwerte`;
+  const open = (i) => { if (win[i]) { switchTab("day"); loadDay(dates[i]); } };
+  const withApp = win.some((d) => d?.appKwh != null);
+
+  const items = [{ name: "Ertrag (eigene Messung)", color: color(0), kind: "box" }];
+  if (win.some(lowDensity)) items.push({ name: "geringe Messdichte (unter 25 % neue Werte)", color: "var(--s1-soft)", kind: "box" });
+  if (withApp) items.push({ name: "Wert aus der App", color: "var(--text-primary)", kind: "tick" });
+  legend($("hist-legend"), items);
+  const softColors = pad(win.map((d) => lowDensity(d) ? "var(--s1-soft)" : null), null);
+  barChart($("hist-energy"), {
+    labels, filler, labelEvery: 1,
+    series: [{ name: "eigene Messung", color: color(0), colors: softColors, values: pad(win.map((d) => d?.energyKwh ?? null), null) }],
+    markers: withApp ? { name: "App", color: css("--text-primary"), values: pad(win.map((d) => d?.appKwh ?? null), null) } : null,
+    extraRows: (i) => [...appDiffRows(win[i]), ...qualityRows(win[i])],
+    unit: "kWh", digits: 2, tipTitle: tipT, onClick: open, height: 260,
+  });
+  barChart($("hist-max"), {
+    labels, filler, labelEvery: 1,
+    series: [{ name: "Tagesmaximum", color: color(0), colors: softColors, values: pad(win.map((d) => d?.maxPower ?? null), null) }],
+    extraRows: (i) => qualityRows(win[i]),
+    unit: "W", digits: 0, tipTitle: (i) => win[i] ? `${dLong(dates[i])} · ${timeOf(win[i].maxTime)} Uhr` : tipT(i), onClick: open, height: 200,
+  });
+
+  const t = $("hist-table");
+  t.replaceChildren();
+  const head = el("thead"), hr = el("tr");
+  ["Datum", "Ertrag kWh", "App kWh", "Abweichung", "Max W", "um", "Modul 1 kWh", "Modul 2 kWh", "Abdeckung", "Messdichte"].forEach((h) => hr.append(el("th", {}, h)));
+  head.append(hr); t.append(head);
+  const body = el("tbody");
+  for (const d of win.filter(Boolean).reverse()) {
+    const tr = el("tr", { tabindex: 0 });
+    [dLong(d.date), fmtKwhTable(d.energyKwh), fmtKwhTable(d.appKwh),
+     fmtAppDiff(d.energyKwh, d.appKwh),
+     fmtW(d.maxPower), timeOf(d.maxTime), fmtKwh(d.pv1Kwh), fmtKwh(d.pv2Kwh),
+     d.coverage == null ? "–" : n0.format(d.coverage * 100) + " %", densityText(d)].forEach((v) => tr.append(el("td", {}, v)));
+    const go = () => { switchTab("day"); loadDay(d.date); };
+    tr.onclick = go; tr.onkeydown = (e) => e.key === "Enter" && go();
+    body.append(tr);
+  }
+  t.append(body);
+}
+$("hist-prev").onclick = () => loadHistory(addMonths(histEnd, -1));
+$("hist-next").onclick = () => loadHistory(addMonths(histEnd, 1));
+$("hist-latest").onclick = () => loadHistory("9999-12");
+
+/* ===================================================================== */
+/* Monat                                                                 */
+/* ===================================================================== */
+
+let currentMonth = localDateStr().slice(0, 7);
+async function loadMonth(ym) {
+  currentMonth = ym;
+  setHash("month", ym);
+  $("month-input").value = ym;
+  $("month-title").textContent = monthLabel(ym);
+  $("month-next").disabled = ym >= localDateStr().slice(0, 7);
+  const all = await getDays();
+  const byDate = Object.fromEntries(all.filter((d) => d.date.startsWith(ym)).map((d) => [d.date, d]));
+  const n = daysInMonth(ym);
+  const dates = [...Array(n).keys()].map((i) => `${ym}-${String(i + 1).padStart(2, "0")}`);
+  const days = dates.map((d) => byDate[d] || null);
+  const measured = days.filter(Boolean);
+
+  if (!measured.length) {
+    tiles($("month-tiles"), [
+      { label: "Monatsertrag", value: "–", sub: "keine Messwerte in diesem Monat" },
+      { label: "Durchschnitt", value: "–" }, { label: "Bester Tag", value: "–" },
+      { label: "Höchste Leistung", value: "–" },
+      { label: "Abweichung zur App", value: "–" },
+    ]);
+    emptyChart($("month-energy"), 260, "Keine Messwerte.");
+    emptyChart($("month-max"), 200, "Keine Messwerte.");
+    return;
+  }
+
+  const total = sum(measured, (d) => d.energyKwh);
+  const best = measured.reduce((a, d) => (d.energyKwh > a.energyKwh ? d : a));
+  const maxDay = measured.reduce((a, d) => ((d.maxPower ?? 0) > (a.maxPower ?? 0) ? d : a));
+  const withApp = measured.filter((d) => d.appKwh != null);
+  const sLoc = sum(withApp, (d) => d.energyKwh), sApp = sum(withApp, (d) => d.appKwh);
+  const today = localDateStr();
+  const elapsed = dates.filter((d) => d <= today).length;
+
+  tiles($("month-tiles"), [
+    { label: "Monatsertrag", value: n1.format(total), unit: "kWh",
+      sub: measured.length < elapsed ? `nur ${measured.length} von ${elapsed} Tagen gemessen` : `${measured.length} Tage gemessen` },
+    { label: "Durchschnitt", value: n2.format(total / measured.length), unit: "kWh/Tag", sub: "je gemessenem Tag" },
+    { label: "Bester Tag", value: n2.format(best.energyKwh), unit: "kWh", sub: dLong(best.date) },
+    { label: "Höchste Leistung", value: fmtW(maxDay.maxPower), unit: "W", sub: `${dShort(maxDay.date)}, ${timeOf(maxDay.maxTime)} Uhr` },
+    { label: "Abweichung zur App", ...appDiffParts(withApp.length ? sLoc : null, withApp.length ? sApp : null),
+      sub: withApp.length ? `${n2.format(sLoc)} zu ${n2.format(sApp)} kWh, ${withApp.length} Tage` : "keine App-Werte hinterlegt" },
+  ]);
+
+  // Immer 31 Plätze, damit kurze Monate das Diagramm nicht verschieben.
+  const SLOTS = 31;
+  const pad = (arr, fill) => [...arr, ...new Array(SLOTS - arr.length).fill(fill)];
+  const labels = pad(dates.map((d) => String(+d.slice(8))), "");
+  const filler = (i) => i >= n;
+  const tipT = (i) => days[i] ? dLong(dates[i]) : `${dLong(dates[i])} · keine Messwerte`;
+  const open = (i) => { if (days[i]) { switchTab("day"); loadDay(dates[i]); } };
+  const items = [{ name: "Ertrag (eigene Messung)", color: color(0), kind: "box" }];
+  if (measured.some(lowDensity)) items.push({ name: "geringe Messdichte (unter 25 % neue Werte)", color: "var(--s1-soft)", kind: "box" });
+  if (withApp.length) items.push({ name: "Wert aus der App", color: "var(--text-primary)", kind: "tick" });
+  legend($("month-legend"), items);
+  const softColors = pad(days.map((d) => lowDensity(d) ? "var(--s1-soft)" : null), null);
+  barChart($("month-energy"), {
+    labels, filler, extraRows: (i) => [...appDiffRows(days[i]), ...qualityRows(days[i])],
+    series: [{ name: "eigene Messung", color: color(0), colors: softColors, values: pad(days.map((d) => d?.energyKwh ?? null), null) }],
+    markers: withApp.length ? { name: "App", color: css("--text-primary"), values: pad(days.map((d) => d?.appKwh ?? null), null) } : null,
+    unit: "kWh", digits: 2, tipTitle: tipT, onClick: open, height: 260, labelEvery: $("month-energy").clientWidth < 700 ? 2 : 1,
+  });
+  barChart($("month-max"), {
+    labels, filler, extraRows: (i) => qualityRows(days[i]),
+    series: [{ name: "Tagesmaximum", color: color(0), colors: softColors, values: pad(days.map((d) => d?.maxPower ?? null), null) }],
+    unit: "W", digits: 0, tipTitle: (i) => days[i] ? `${dLong(dates[i])} · ${timeOf(days[i].maxTime)} Uhr` : tipT(i), onClick: open, height: 200, labelEvery: $("month-max").clientWidth < 700 ? 2 : 1,
+  });
+}
+$("month-prev").onclick = () => loadMonth(addMonths(currentMonth, -1));
+$("month-next").onclick = () => loadMonth(addMonths(currentMonth, 1));
+$("month-now").onclick = () => loadMonth(localDateStr().slice(0, 7));
+$("month-input").onchange = (e) => e.target.value && loadMonth(e.target.value);
+
+/* ===================================================================== */
+/* Jahr                                                                  */
+/* ===================================================================== */
+
+let currentYear = +localDateStr().slice(0, 4);
+async function loadYear(y) {
+  currentYear = y;
+  setHash("year", String(y));
+  $("year-title").textContent = String(y);
+  $("year-next").disabled = y >= +localDateStr().slice(0, 4);
+  const all = await getDays();
+  $("year-prev").disabled = !all.some((d) => +d.date.slice(0, 4) < y);
+  const today = localDateStr();
+  const months = [...Array(12).keys()].map((i) => {
+    const ym = `${y}-${String(i + 1).padStart(2, "0")}`;
+    const ds = all.filter((d) => d.date.startsWith(ym));
+    const first = `${ym}-01`;
+    const possible = first > today ? 0 : ym === today.slice(0, 7) ? +today.slice(8) : daysInMonth(ym);
+    return {
+      ym, ds, possible,
+      kwh: ds.length ? sum(ds, (d) => d.energyKwh) : null,
+      avg: ds.length ? sum(ds, (d) => d.energyKwh) / ds.length : null,
+      max: ds.length ? ds.reduce((a, d) => ((d.maxPower ?? 0) > (a.maxPower ?? 0) ? d : a)) : null,
+      best: ds.length ? ds.reduce((a, d) => (d.energyKwh > a.energyKwh ? d : a)) : null,
+    };
+  });
+  const active = months.filter((m) => m.ds.length);
+  if (!active.length) {
+    tiles($("year-tiles"), [
+      { label: "Jahresertrag", value: "–", sub: "keine Messwerte in diesem Jahr" },
+      { label: "Durchschnitt", value: "–" }, { label: "Bester Monat", value: "–" },
+      { label: "Bester Tag", value: "–" }, { label: "Höchste Leistung", value: "–" },
+    ]);
+    emptyChart($("year-energy"), 260, "Keine Messwerte.");
+    emptyChart($("year-avg"), 200, "Keine Messwerte.");
+    emptyChart($("year-max"), 200, "Keine Messwerte.");
+    $("year-table").replaceChildren();
+    return;
+  }
+  const total = sum(active, (m) => m.kwh);
+  const nDays = sum(active, (m) => m.ds.length);
+  const bestM = active.reduce((a, m) => (m.kwh > a.kwh ? m : a));
+  const bestD = active.map((m) => m.best).reduce((a, d) => (d.energyKwh > a.energyKwh ? d : a));
+  const maxD = active.map((m) => m.max).reduce((a, d) => ((d.maxPower ?? 0) > (a.maxPower ?? 0) ? d : a));
+  tiles($("year-tiles"), [
+    { label: "Jahresertrag", value: n1.format(total), unit: "kWh", sub: `${nDays} Tage gemessen` },
+    { label: "Durchschnitt", value: n2.format(total / nDays), unit: "kWh/Tag" },
+    { label: "Bester Monat", value: n1.format(bestM.kwh), unit: "kWh", sub: monthLabel(bestM.ym) + (bestM.ds.length < bestM.possible ? " (unvollständig)" : "") },
+    { label: "Bester Tag", value: n2.format(bestD.energyKwh), unit: "kWh", sub: dLong(bestD.date) },
+    { label: "Höchste Leistung", value: fmtW(maxD.maxPower), unit: "W", sub: `${dShort(maxD.date)}, ${timeOf(maxD.maxTime)} Uhr` },
+  ]);
+  const labels = MONTHS_SHORT;
+  const tipT = (i) => {
+    const m = months[i];
+    if (!m.ds.length) return monthLabel(m.ym) + " · keine Messwerte";
+    return `${monthLabel(m.ym)} · ${m.ds.length} von ${m.possible} Tagen gemessen`;
+  };
+  const open = (i) => { if (months[i].ds.length) { switchTab("month"); loadMonth(months[i].ym); } };
+  barChart($("year-energy"), { labels, series: [{ name: "Ertrag", color: color(0), values: months.map((m) => m.kwh) }], unit: "kWh", digits: 1, tipTitle: tipT, onClick: open, height: 260, labelEvery: 1 });
+  barChart($("year-avg"), { labels, series: [{ name: "Ø je Tag", color: color(0), values: months.map((m) => m.avg) }], unit: "kWh", digits: 2, tipTitle: tipT, onClick: open, height: 200, labelEvery: 1 });
+  barChart($("year-max"), { labels, series: [{ name: "Höchste Leistung", color: color(0), values: months.map((m) => m.max?.maxPower ?? null) }], unit: "W", digits: 0,
+    tipTitle: (i) => months[i].max ? `${monthLabel(months[i].ym)} · ${dShort(months[i].max.date)}, ${timeOf(months[i].max.maxTime)} Uhr` : tipT(i), onClick: open, height: 200, labelEvery: 1 });
+
+  const t = $("year-table");
+  t.replaceChildren();
+  const hr = el("tr");
+  ["Monat", "Ertrag kWh", "Tage gemessen", "Ø kWh/Tag", "Bester Tag", "Max W", "Modul 1 kWh", "Modul 2 kWh"].forEach((h) => hr.append(el("th", {}, h)));
+  const head = el("thead"); head.append(hr); t.append(head);
+  const body = el("tbody");
+  for (const m of active) {
+    const tr = el("tr", { tabindex: 0 });
+    [monthLabel(m.ym), n1.format(m.kwh), `${m.ds.length} / ${m.possible}`, n2.format(m.avg),
+     `${n2.format(m.best.energyKwh)} (${dShort(m.best.date)})`, fmtW(m.max.maxPower),
+     n1.format(sum(m.ds, (d) => d.pv1Kwh)), n1.format(sum(m.ds, (d) => d.pv2Kwh))].forEach((v) => tr.append(el("td", {}, v)));
+    const go = () => { switchTab("month"); loadMonth(m.ym); };
+    tr.onclick = go; tr.onkeydown = (e) => e.key === "Enter" && go();
+    body.append(tr);
+  }
+  t.append(body);
+}
+$("year-prev").onclick = () => loadYear(currentYear - 1);
+$("year-next").onclick = () => loadYear(currentYear + 1);
+
+/* ===================================================================== */
+/* Tagesprofil                                                           */
+/* ===================================================================== */
+
+async function loadProfile() {
+  const d = await api({ action: "profile" });
+  const months = d.months;
+  let lo = 96, hi = 0;
+  for (const m of months) m.values.forEach((v, i) => { if (v != null && v >= 2) { lo = Math.min(lo, i); hi = Math.max(hi, i); } });
+  lo = Math.max(0, Math.floor((lo - 2) / 4) * 4); hi = Math.min(95, Math.ceil((hi + 2) / 4) * 4);
+  const series = months.map((m, k) => ({ name: `${monthLabel(m.month)} (${m.days} Tage)`, color: color(k), values: m.values }));
+  legend($("prof-legend"), series);
+  const label = (i) => `${String(Math.floor(i / 4)).padStart(2, "0")}:${String((i % 4) * 15).padStart(2, "0")}`;
+  const xTicks = [];
+  for (let i = lo; i <= hi; i += 8) xTicks.push({ v: i, label: label(i) });
+  lineChart($("prof-chart"), {
+    x: [...Array(96).keys()], series, xMin: lo, xMax: hi, xTicks, unit: "W", digits: 0,
+    xFormat: (i) => `${label(i)}–${label(i + 1)} Uhr`, height: 340,
+  });
+}
+
+/* ===================================================================== */
+/* Leistungsverteilung                                                   */
+/* ===================================================================== */
+
+let distData = null;
+async function loadDistribution() {
+  distData ??= await api({ action: "distribution" });
+  const sel = $("dist-month");
+  if (!sel.options.length) {
+    sel.append(el("option", { value: "" }, "Alle Monate"));
+    for (const m of distData.months) sel.append(el("option", { value: m.month }, monthLabel(m.month)));
+    sel.onchange = renderDistribution;
+  }
+  renderDistribution();
+}
+function renderDistribution() {
+  const d = distData, sel = $("dist-month").value;
+  const ms = sel ? d.months.filter((m) => m.month === sel) : d.months;
+  const hours = new Array(d.months[0]?.hours.length || 16).fill(0);
+  for (const m of ms) m.hours.forEach((h, i) => (hours[i] += h));
+  const total = hours.reduce((a, b) => a + b, 0);
+  const above = (w) => hours.reduce((a, h, i) => a + (i * d.bandWidth >= w ? h : 0), 0);
+  tiles($("dist-tiles"), [
+    { label: "Betriebsstunden", value: n0.format(total), unit: "h", sub: "mit mindestens 5 W" },
+    { label: "über 400 W", value: n1.format(above(400)), unit: "h", sub: total ? n1.format(above(400) / total * 100) + " % der Zeit" : "" },
+    { label: "über 600 W", value: n1.format(above(600)), unit: "h" },
+    { label: "Höchstwert insgesamt", value: fmtW(d.max.power), unit: "W",
+      sub: d.max.timestamp ? `${fmtDateShort.format(new Date(d.max.timestamp * 1000))}, ${timeOf(d.max.timestamp)} Uhr · Grenze ${d.limitW} W` : "" },
+  ]);
+  barChart($("dist-chart"), {
+    labels: hours.map((_, i) => `${i * d.bandWidth}–${(i + 1) * d.bandWidth}`),
+    series: [{ name: "Stunden", color: color(0), values: hours }],
+    unit: "h", digits: 1, labelEvery: 2, height: 280,
+    tipTitle: (i) => `${i * d.bandWidth}–${(i + 1) * d.bandWidth} W`,
+  });
+}
+
+/* ===================================================================== */
+/* Navigation                                                            */
+/* ===================================================================== */
+
+// Ansichten lassen sich per Adresse öffnen, z. B. #day/2026-08-13, #month/2026-09,
+// #year/2026 oder #history/2026-10 (Ende des Zwei-Monats-Fensters).
+const loaders = {
+  live: loadLive,
+  day: (a) => loadDay(/^\d{4}-\d{2}-\d{2}$/.test(a || "") ? a : currentDay),
+  month: (a) => loadMonth(/^\d{4}-\d{2}$/.test(a || "") ? a : currentMonth),
+  year: (a) => loadYear(/^\d{4}$/.test(a || "") ? +a : currentYear),
+  history: (a) => loadHistory(/^\d{4}-\d{2}$/.test(a || "") ? a : undefined),
+  profile: loadProfile,
+  distribution: loadDistribution,
+};
+function setHash(tab, arg) {
+  if (activeTab === tab) history.replaceState(null, "", "#" + tab + (arg ? "/" + arg : ""));
+}
+const parseHash = () => { const [t, a] = location.hash.slice(1).split("/"); return [t, a]; };
+let activeTab = "live";
+function switchTab(name) {
+  activeTab = name;
+  for (const b of document.querySelectorAll("nav button")) b.setAttribute("aria-selected", String(b.dataset.tab === name));
+  for (const s of document.querySelectorAll("main > section")) s.hidden = s.id !== "tab-" + name;
+  if (parseHash()[0] !== name) history.replaceState(null, "", "#" + name);
+  hideTip();
+}
+for (const b of document.querySelectorAll("nav button")) {
+  b.onclick = () => { switchTab(b.dataset.tab); loaders[b.dataset.tab]().catch(showError); };
+}
+function showError(e) {
+  const sec = document.querySelector(`#tab-${activeTab}`);
+  sec.prepend(el("div", { class: "card empty" }, "Fehler beim Laden: " + e.message));
+}
+let resizeT;
+addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => loaders[activeTab]().catch(showError), 200); });
+
+addEventListener("hashchange", () => {
+  const [t, a] = parseHash();
+  if (!loaders[t]) return;
+  if (t !== activeTab) switchTab(t);
+  loaders[t](a).catch(showError);
+});
+
+const [startTab, startArg] = parseHash();
+switchTab(loaders[startTab] ? startTab : "live");
+loaders[activeTab](startArg).catch(showError);
+if (activeTab !== "live") loadLive();
+// Live-Werte jede Minute aktualisieren (Statuszeile immer, Kacheln nur im Live-Tab sichtbar)
+liveTimer = setInterval(loadLive, 60 * 1000);
+</script>
+</body>
+</html>
