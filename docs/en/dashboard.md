@@ -17,7 +17,7 @@ Open `http://<raspberry-pi>:8080/`.
 
 | View (German label) | Contents |
 | --- | --- |
-| **Live** | current total and per-module power, today's yield, daily peak with time, grid voltage and frequency, Wi-Fi signal; today's curve. Refreshes every minute. |
+| **Live** | current total and per-module power (with a "last value from …" note once the inverter has not reported for more than five minutes), today's yield, daily peak with time, grid voltage and frequency, Wi-Fi signal; today's curve. Refreshes every minute. |
 | **Tag** (day) | power curve per module, yield with app comparison, peak, production period, coverage, measurement density |
 | **Monat** (month) | daily yields (app values as markers) and daily peaks, always 31 slots |
 | **Jahr** (year) | monthly yields, average per measured day, peak per month, table |
@@ -56,7 +56,7 @@ A notice appears above all views when
 
 | Warning | Condition |
 | --- | --- |
-| no data | no new data for more than 30 minutes during daytime; the typical time window is derived from the first and last data points of the past seven days (no location needed, no false alarms at night) |
+| no data | no new report from the inverter for more than 30 minutes during daytime (carried-over values do not count); the typical time window is derived from the first and last data points of the past seven days (no location needed, no false alarms at night) |
 | no data for more than a day | always |
 | module delivers no power | one module delivers less than 1 W while the other produces at least 20 W (in at least 90 % of at least ten data points of the last day with data); if there is almost no voltage at the input, the notice names a disconnected module or broken cable as the likely cause |
 | backup | backup never ran, failed or is older than 36 hours |

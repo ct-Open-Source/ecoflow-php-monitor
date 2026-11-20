@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.1 – 2026-11-20
+
+- Energy calculation: carried-over power values are only counted if a new report follows later in the same series (`trailing_carry_over`). Previously, the last value before the inverter switched off or the connection dropped was counted for up to 20 minutes.
+- Dashboard: live view, status line and the "no data" warning are based on the time of the last real report instead of the last stored data point.
+- Dashboard: daily energy is returned with 0.1 Wh resolution.
+- Three additional tests (34 in total).
+
 ## 1.6.0 – 2026-11-20
 
 First public release.

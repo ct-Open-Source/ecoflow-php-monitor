@@ -71,6 +71,12 @@ $tests = [
         => 'testCalculatorInvalidTimestampOrderHasZeroExcludedSeconds',
     'EnergyCalculator: gerundete Energie wird auf 0,001 Wh ausgegeben'
         => 'testCalculatorRoundsEnergyToThreeDecimalPlaces',
+    'EnergyCalculator: nachlaufend fortgeschriebene Werte am Ende erzeugen keine Energie'
+        => 'testCalculatorTrailingCarryOverAtEndIsExcluded',
+    'EnergyCalculator: später bestätigte Fortschreibung wird integriert'
+        => 'testCalculatorConfirmedCarryOverIsIntegrated',
+    'EnergyCalculator: nachlaufende Fortschreibung vor einer Lücke wird ausgeschlossen'
+        => 'testCalculatorTrailingCarryOverBeforeGapIsExcluded',
 
     'AppReferenceValue: 3,1 kWh wird exakt verarbeitet'
         => 'testAppReferenceCommaValue',
@@ -472,7 +478,9 @@ function testCalculatorFreshAgingCacheTrapezoidIntegration(): void
         createMeasurementRow(1000, 60.0, 20, 20),
         createMeasurementRow(1060, 60.0, 20, 20),
         createMeasurementRow(1120, 120.0, 21, 21),
-        createMeasurementRow(1180, 180.0, 61, 61),
+        // Modul 1 ist 61 s alt (Cache-Kategorie), Modul 2 meldet neu:
+        // Der Wechselrichter sendet also noch, der Wert ist bestätigt.
+        createMeasurementRow(1180, 180.0, 61, 10),
     ]);
 
     assertSameValue(4, $result['measurementCount']);
@@ -843,5 +851,80 @@ function formatTestValue(mixed $value): string
     return var_export(
         $value,
         true
+    );
+}
+
+/**
+ * Nach der letzten Meldung bleibt der Wert stehen (Wechselrichter
+ * abgeschaltet). Beide Intervalle danach sind nicht bestätigt.
+ */
+function testCalculatorTrailingCarryOverAtEndIsExcluded(): void
+{
+    $calculator = createEnergyCalculator();
+
+    $result = $calculator->calculate([
+        createMeasurementRow(1000, 100.0, 5, 5),
+        createMeasurementRow(1060, 100.0, 65, 65),
+        createMeasurementRow(1120, 100.0, 125, 125),
+    ]);
+
+    assertSameValue(2, $result['intervalCount']);
+    assertSameValue(0, $result['integratableIntervalCount']);
+    assertSameValue(2, $result['excludedIntervalCount']);
+    assertSameValue(0.0, $result['integratableEnergyWh']);
+    assertSameValue(120, $result['excludedSeconds']);
+
+    assertSameValue(
+        2,
+        $result['excludedByReason']['trailing_carry_over'] ?? null
+    );
+}
+
+/**
+ * Eine Fortschreibung zwischen zwei echten Meldungen bleibt zulässig.
+ *
+ * 100 W -> 100 W -> 100 W über 2 Minuten: 3,333 Wh.
+ */
+function testCalculatorConfirmedCarryOverIsIntegrated(): void
+{
+    $calculator = createEnergyCalculator();
+
+    $result = $calculator->calculate([
+        createMeasurementRow(1000, 100.0, 5, 5),
+        createMeasurementRow(1060, 100.0, 65, 65),
+        createMeasurementRow(1120, 100.0, 5, 5),
+    ]);
+
+    assertSameValue(2, $result['integratableIntervalCount']);
+    assertSameValue(0, $result['excludedIntervalCount']);
+    assertSameValue(3.333, $result['integratableEnergyWh']);
+}
+
+/**
+ * Bricht die Messreihe nach einer Fortschreibung ab, gilt der
+ * fortgeschriebene Abschnitt vor der Lücke als nicht bestätigt, auch wenn
+ * nach der Lücke wieder Meldungen kommen.
+ */
+function testCalculatorTrailingCarryOverBeforeGapIsExcluded(): void
+{
+    $calculator = createEnergyCalculator();
+
+    $result = $calculator->calculate([
+        createMeasurementRow(1000, 100.0, 5, 5),
+        createMeasurementRow(1060, 100.0, 65, 65),
+        createMeasurementRow(1300, 100.0, 5, 5),
+        createMeasurementRow(1360, 100.0, 5, 5),
+    ]);
+
+    assertSameValue(3, $result['intervalCount']);
+    assertSameValue(1, $result['integratableIntervalCount']);
+    assertSameValue(1.667, $result['integratableEnergyWh']);
+    assertSameValue(
+        1,
+        $result['excludedByReason']['trailing_carry_over'] ?? null
+    );
+    assertSameValue(
+        1,
+        $result['excludedByReason']['interval_not_exactly_expected'] ?? null
     );
 }

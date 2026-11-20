@@ -23,7 +23,7 @@ use EcoFlow\EnergyIntegrationPolicy;
 
 final class DashboardData
 {
-    private const CACHE_VERSION = 2;
+    private const CACHE_VERSION = 4;
 
     /** Ein Wert gilt als neu gemessen, wenn er jünger als eine Minute ist. */
     private const FRESH_AGE_SECONDS = 60;
@@ -243,8 +243,12 @@ final class DashboardData
         $now = time();
 
         /* --- Datenfluss --------------------------------------------- */
-        $last = $this->db->query('SELECT MAX("timestamp") FROM "measurements"')->fetchColumn();
-        if ($last !== false && $last !== null) {
+        $lastRow = $this->db->query(
+            'SELECT "timestamp", "pv1PowerAgeSeconds", "pv2PowerAgeSeconds"
+             FROM "measurements" ORDER BY "timestamp" DESC LIMIT 1'
+        )->fetch();
+        $last = $lastRow ? $this->lastReportTime($lastRow) : null;
+        if ($last !== null) {
             $age = $now - (int) $last;
             $window = $this->typicalDataWindow();
             $tod = $this->secondsSinceMidnight($now);
@@ -265,7 +269,7 @@ final class DashboardData
             }
 
             /* --- Module --------------------------------------------- */
-            $lastDate = $this->fmt((int) $last, 'Y-m-d');
+            $lastDate = $this->fmt((int) $lastRow['timestamp'], 'Y-m-d');
             $rows = $this->rowsForDay($lastDate);
             $alerts = array_merge($alerts, $this->moduleAlerts($lastDate, $rows));
         }
@@ -274,6 +278,21 @@ final class DashboardData
         $alerts = array_merge($alerts, $this->backupAlerts($now));
 
         return $alerts;
+    }
+
+    /**
+     * Zeitpunkt der letzten echten Meldung: Zeitstempel des Messpunkts
+     * minus Alter des jüngeren Leistungswerts. Der Logger schreibt den
+     * letzten Wert nach einem Abbruch noch bis zu 20 Minuten fort.
+     */
+    private function lastReportTime(array $row): int
+    {
+        $ages = array_filter(
+            [$row['pv1PowerAgeSeconds'] ?? null, $row['pv2PowerAgeSeconds'] ?? null],
+            fn ($v) => $v !== null && is_numeric($v)
+        );
+
+        return (int) $row['timestamp'] - ($ages ? (int) min($ages) : 0);
     }
 
     private function moduleAlerts(string $date, array $rows): array
@@ -494,15 +513,18 @@ final class DashboardData
         $calculator = new EnergyCalculator($this->policy);
         $energy = $calculator->calculate($rows);
 
-        // Aufteilung auf die Module: dieselben zugelassenen Intervalle,
+        // Aufteilung auf die Module: dieselben zugelassenen Intervalle
+        // (einschließlich Ausschluss nachlaufender Fortschreibungen),
         // Trapezregel auf PV1 bzw. PV2.
+        $rows = array_values($rows);
+        $trailing = $calculator->trailingCarryOverFlags($rows);
         $pv1Wh = 0.0;
         $pv2Wh = 0.0;
         $prev = null;
-        foreach ($rows as $row) {
+        foreach ($rows as $idx => $row) {
             if ($prev !== null) {
                 $eval = $this->policy->evaluate($prev, $row);
-                if ($eval['integratable']) {
+                if ($eval['integratable'] && !$trailing[$idx]) {
                     $h = $eval['intervalSeconds'] / 3600;
                     $pv1Wh += ((float) $prev['pv1Power'] + (float) $row['pv1Power']) / 2 * $h;
                     $pv2Wh += ((float) $prev['pv2Power'] + (float) $row['pv2Power']) / 2 * $h;
@@ -560,9 +582,9 @@ final class DashboardData
         return [
             'date' => $date,
             'points' => count($rows),
-            'energyKwh' => round($kwh, 3),
-            'pv1Kwh' => round($pv1Wh / 1000, 3),
-            'pv2Kwh' => round($pv2Wh / 1000, 3),
+            'energyKwh' => round($kwh, 4),
+            'pv1Kwh' => round($pv1Wh / 1000, 4),
+            'pv2Kwh' => round($pv2Wh / 1000, 4),
             'freshShare' => $energy['integratableEnergyWh'] > 0
                 ? round($energy['freshEnergyWh'] / $energy['integratableEnergyWh'], 3)
                 : null,

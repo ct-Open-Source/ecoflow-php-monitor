@@ -723,18 +723,22 @@ async function loadLive() {
     renderAlerts(d.alerts);
     const l = d.latest || {};
     const s = d.today.summary;
-    const ageMin = l.timestamp ? Math.round((d.serverTime - l.timestamp) / 60) : null;
+    // Alter des Werts, nicht des Messpunkts: Nach einem Abbruch schreibt der
+    // Logger den letzten Wert noch bis zu 20 Minuten fort.
+    const valueAgeS = [l.pv1PowerAgeSeconds, l.pv2PowerAgeSeconds].filter((v) => v != null);
+    const lastReport = l.timestamp ? l.timestamp - (valueAgeS.length ? Math.min(...valueAgeS) : 0) : null;
+    const ageMin = lastReport ? Math.round((d.serverTime - lastReport) / 60) : null;
 
     const st = $("status");
     const dot = st.querySelector(".dot"), txt = st.querySelector("span:last-child");
     dot.className = "dot " + (ageMin == null ? "bad" : ageMin <= 3 ? "good" : ageMin <= 20 ? "warn" : "bad");
     txt.textContent = ageMin == null ? "keine Daten" :
-      ageMin <= 3 ? `aktuell · ${timeOf(l.timestamp)} Uhr` : `letzter Messpunkt vor ${ageText(ageMin)} (${fmtDateShort.format(new Date(l.timestamp * 1000))}, ${timeOf(l.timestamp)} Uhr)`;
+      ageMin <= 3 ? `aktuell · ${timeOf(lastReport)} Uhr` : `letzte Meldung vor ${ageText(ageMin)} (${fmtDateShort.format(new Date(lastReport * 1000))}, ${timeOf(lastReport)} Uhr)`;
 
     const rssi = l.wifiRssi;
     const rssiTxt = rssi == null ? "" : rssi >= -60 ? "gut" : rssi >= -75 ? "mittel" : "schwach";
     tiles($("live-tiles"), [
-      { hero: true, label: "Leistung jetzt", value: fmtW(l.pvTotalPower), unit: "W", sub: ageMin != null && ageMin > 20 ? `Wert von ${timeOf(l.timestamp)} Uhr – seitdem keine Daten` : l.status === "PANEL_FEED_GRID" ? "speist ein" : (l.status || "Status unbekannt") },
+      { hero: true, label: "Leistung jetzt", value: fmtW(l.pvTotalPower), unit: "W", sub: ageMin != null && ageMin > 5 ? `letzter Wert von ${timeOf(lastReport)} Uhr – seitdem keine Meldung` : l.status === "PANEL_FEED_GRID" ? "speist ein" : (l.status || "Status unbekannt") },
       { label: "Modul 1", value: fmtW(l.pv1Power), unit: "W", sub: l.pv1Voltage ? n1.format(l.pv1Voltage) + " V" : "" },
       { label: "Modul 2", value: fmtW(l.pv2Power), unit: "W", sub: l.pv2Voltage ? n1.format(l.pv2Voltage) + " V" : "" },
       { label: "Heute erzeugt", ...energyParts(s.energyKwh), sub: s.freshMinutesShare != null ? `${n0.format(s.freshMinutesShare * 100)} % der Minuten neu gemessen` : s.points + " Messpunkte" },

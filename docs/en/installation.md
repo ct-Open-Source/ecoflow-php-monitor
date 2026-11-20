@@ -43,7 +43,7 @@ Enter `accessKey`, `secretKey` and `serial`. All settings are explained in [conf
 php tests/run-tests.php
 ```
 
-The tests only use artificial series in memory and access neither MQTT nor the database. A successful run ends with `Bestanden: 31, Fehlgeschlagen: 0` (passed / failed – console output is in German).
+The tests only use artificial series in memory and access neither MQTT nor the database. A successful run ends with `Bestanden: 34, Fehlgeschlagen: 0` (passed / failed – console output is in German).
 
 Then start the logger in the foreground:
 
@@ -103,6 +103,8 @@ composer install --no-dev
 php tests/run-tests.php
 sudo systemctl restart ecoflow-monitor.service ecoflow-dashboard.service
 ```
+
+Restarting the dashboard is necessary because the PHP web server caches compiled code (OPcache) and would otherwise pick up changed classes only later.
 
 If files in `systemd/` changed, copy them to `/etc/systemd/system/` again and run `sudo systemctl daemon-reload`.
 

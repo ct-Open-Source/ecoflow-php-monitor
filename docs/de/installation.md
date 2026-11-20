@@ -43,7 +43,7 @@ nano config.php
 php tests/run-tests.php
 ```
 
-Die Tests arbeiten nur mit künstlichen Messreihen im Speicher und greifen weder auf MQTT noch auf die Datenbank zu. Ein erfolgreicher Lauf endet mit `Bestanden: 31, Fehlgeschlagen: 0`.
+Die Tests arbeiten nur mit künstlichen Messreihen im Speicher und greifen weder auf MQTT noch auf die Datenbank zu. Ein erfolgreicher Lauf endet mit `Bestanden: 34, Fehlgeschlagen: 0`.
 
 Danach den Logger probeweise im Vordergrund starten:
 
@@ -103,6 +103,8 @@ composer install --no-dev
 php tests/run-tests.php
 sudo systemctl restart ecoflow-monitor.service ecoflow-dashboard.service
 ```
+
+Der Neustart des Dashboards ist nötig, weil der PHP-Webserver Programmcode zwischenspeichert (OPcache) und geänderte Klassen sonst erst später lädt.
 
 Wurden Dateien in `systemd/` geändert, diese erneut nach `/etc/systemd/system/` kopieren und `sudo systemctl daemon-reload` ausführen.
 

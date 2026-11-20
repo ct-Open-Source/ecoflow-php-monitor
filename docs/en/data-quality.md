@@ -35,13 +35,16 @@ An interval counts only if
 
 - two existing data points are **exactly 60 seconds** apart,
 - PV power is present at both ends, and
-- the age of the power values is known and at most 20 minutes.
+- the age of the power values is known and at most 20 minutes, and
+- a carried-over value was later confirmed by a new report.
+
+The last condition concerns the end of a series: when the inverter switches off at dusk or the connection drops, the logger keeps writing the last known value for up to 20 minutes, although the actual power may have dropped long before. Values are therefore only carried over between two real reports; trailing values without a later report are excluded with the reason `trailing_carry_over`. For the current day, the most recent minutes are thus left out provisionally until the next report arrives.
 
 Larger gaps are not bridged, so no energy that was never produced appears overnight. The integrated energy is additionally split by whether it is based on fresh, aging or longer-cached values. Reports and dashboard use the same classes (`EnergyIntegrationPolicy`, `EnergyCalculator`) and therefore always agree.
 
 ## Comparison with the app
 
-The calculation method of the EcoFlow app is unknown. The local calculation is therefore **not** adjusted to match the app; deviations are only reported. Over roughly 80 comparison days the overall deviation was below one percent. On days with very small yields the dashboard shows the difference in watt-hours instead of percent.
+The calculation method of the EcoFlow app is unknown. The local calculation is therefore **not** adjusted to match the app; deviations are only reported. Over roughly 80 comparison days the overall deviation was about −0.2 %. On days with very small yields the dashboard shows the difference in watt-hours instead of percent.
 
 ## Measurement density
 

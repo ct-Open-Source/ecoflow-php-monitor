@@ -17,7 +17,7 @@ Aufruf: `http://<raspberry-pi>:8080/`
 
 | Ansicht | Inhalt |
 | --- | --- |
-| **Live** | aktuelle Leistung gesamt und je Modul, heutiger Ertrag, Tagesmaximum mit Uhrzeit, Netzspannung und -frequenz, WLAN-Signal; Tageskurve. Aktualisiert sich jede Minute. |
+| **Live** | aktuelle Leistung gesamt und je Modul (mit Hinweis „letzter Wert von …“, sobald der Wechselrichter länger als fünf Minuten nichts gemeldet hat), heutiger Ertrag, Tagesmaximum mit Uhrzeit, Netzspannung und -frequenz, WLAN-Signal; Tageskurve. Aktualisiert sich jede Minute. |
 | **Tag** | Leistungskurve je Modul, Ertrag mit App-Vergleich, Maximum, Erzeugungszeitraum, Abdeckung, Messdichte |
 | **Monat** | Tageserträge (mit App-Werten als Markierung) und Tagesmaxima, immer 31 Plätze |
 | **Jahr** | Monatserträge, Durchschnitt je gemessenem Tag, Höchstleistung je Monat, Tabelle |
@@ -56,7 +56,7 @@ Oberhalb aller Ansichten erscheinen Hinweise, wenn
 
 | Warnung | Bedingung |
 | --- | --- |
-| Keine Messwerte | tagsüber seit mehr als 30 Minuten keine neuen Daten; das typische Zeitfenster wird aus den ersten und letzten Messpunkten der vergangenen sieben Tage ermittelt (keine Standortdaten nötig, kein Fehlalarm nachts) |
+| Keine Messwerte | tagsüber seit mehr als 30 Minuten keine neue Meldung des Wechselrichters (fortgeschriebene Werte zählen nicht); das typische Zeitfenster wird aus den ersten und letzten Messpunkten der vergangenen sieben Tage ermittelt (keine Standortdaten nötig, kein Fehlalarm nachts) |
 | Keine Messwerte seit über einem Tag | immer |
 | Modul liefert keinen Strom | ein Modul liefert unter 1 W, während das andere mindestens 20 W erzeugt (in mindestens 90 % von mindestens zehn Messpunkten des letzten Tages mit Daten); liegt am Eingang fast keine Spannung an, nennt der Hinweis ein fehlendes Modul oder unterbrochenes Kabel als Ursache |
 | Datensicherung | Sicherung noch nie gelaufen, fehlgeschlagen oder älter als 36 Stunden |

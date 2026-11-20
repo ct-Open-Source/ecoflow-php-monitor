@@ -42,7 +42,7 @@ cd ~/ecoflow
 composer install --no-dev
 cp config.example.php config.php
 nano config.php          # accessKey, secretKey und Seriennummer eintragen
-php tests/run-tests.php  # 31 Tests, ohne Netzwerkzugriff
+php tests/run-tests.php  # 34 Tests, ohne Netzwerkzugriff
 php mqtt.php             # Logger im Vordergrund starten (Strg+C beendet)
 ```
 

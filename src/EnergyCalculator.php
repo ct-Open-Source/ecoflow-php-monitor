@@ -29,6 +29,14 @@ class EnergyCalculator
      *
      * Es werden ausschließlich durch die Policy zugelassene Intervalle
      * integriert. Lücken werden nicht ergänzt oder interpoliert.
+     *
+     * Zusätzlich gilt: Ein fortgeschriebener Leistungswert zählt nur,
+     * wenn danach innerhalb der zusammenhängenden Messreihe wieder ein
+     * neuer Wert gemeldet wurde. Schaltet der Wechselrichter ab oder reißt
+     * die Verbindung ab, bleibt der zuletzt bekannte Wert sonst bis zur
+     * Altersgrenze stehen, obwohl die tatsächliche Leistung unbekannt ist.
+     * Solche nachlaufenden Intervalle werden mit dem Grund
+     * "trailing_carry_over" ausgeschlossen.
      */
     public function calculate(array $rows): array
     {
@@ -40,9 +48,12 @@ class EnergyCalculator
             return $result;
         }
 
+        $rows = array_values($rows);
+        $trailing = $this->trailingCarryOverFlags($rows);
+
         $previousRow = null;
 
-        foreach ($rows as $currentRow) {
+        foreach ($rows as $index => $currentRow) {
             if (!is_array($currentRow)) {
                 throw new InvalidArgumentException(
                     'Die Messpunktliste enthält einen ungültigen Eintrag.'
@@ -61,6 +72,11 @@ class EnergyCalculator
                 $previousRow,
                 $currentRow
             );
+
+            if ($evaluation['integratable'] && $trailing[$index]) {
+                $evaluation['integratable'] = false;
+                $evaluation['reason'] = 'trailing_carry_over';
+            }
 
             if (!$evaluation['integratable']) {
                 $this->registerExcludedInterval(
@@ -96,6 +112,72 @@ class EnergyCalculator
         }
 
         return $this->roundResult($result);
+    }
+
+    /**
+     * Markiert Messpunkte, deren Leistungswert nur fortgeschrieben ist und
+     * nach denen innerhalb der zusammenhängenden Messreihe (exakt im
+     * erwarteten Raster) kein neuer Wert mehr eintraf.
+     *
+     * Ein Messpunkt bringt einen neuen Wert, wenn mindestens eines der
+     * beiden direkten Leistungsfelder jünger als ein Rasterintervall ist.
+     *
+     * @return array<int, bool> gleiche Indizes wie $rows
+     */
+    public function trailingCarryOverFlags(array $rows): array
+    {
+        $rows = array_values($rows);
+        $interval = (int) (
+            $this->policy->getConfiguration()['expectedIntervalSeconds'] ?? 60
+        );
+
+        $flags = [];
+        $confirmedLater = false;
+
+        for ($i = count($rows) - 1; $i >= 0; $i--) {
+            $row = $rows[$i];
+
+            if (!is_array($row)) {
+                // Ungültige Einträge meldet calculate() selbst.
+                $flags[$i] = false;
+                $confirmedLater = false;
+                continue;
+            }
+
+            if (isset($rows[$i + 1]) && is_array($rows[$i + 1])) {
+                $gap = (int) ($rows[$i + 1]['timestamp'] ?? 0)
+                    - (int) ($row['timestamp'] ?? 0);
+
+                if ($gap !== $interval) {
+                    // Lücke nach diesem Punkt: neue Teilreihe
+                    $confirmedLater = false;
+                }
+            }
+
+            if ($this->hasNewValue($row, $interval)) {
+                $flags[$i] = false;
+                $confirmedLater = true;
+            } else {
+                $flags[$i] = !$confirmedLater;
+            }
+        }
+
+        ksort($flags);
+
+        return $flags;
+    }
+
+    private function hasNewValue(array $row, int $interval): bool
+    {
+        $ages = [];
+
+        foreach (['pv1PowerAgeSeconds', 'pv2PowerAgeSeconds'] as $field) {
+            if (isset($row[$field]) && is_numeric($row[$field])) {
+                $ages[] = (int) $row[$field];
+            }
+        }
+
+        return $ages !== [] && min($ages) < $interval;
     }
 
     public function getPolicyConfiguration(): array
