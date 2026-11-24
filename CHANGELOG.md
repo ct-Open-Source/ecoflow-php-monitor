@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.2 – 2026-11-24
+
+- Recommended layout for permanent operation: code in `/opt/ecoflow`, data in `/var/lib/ecoflow` (linked via symlinks), services as the unprivileged system user `ecoflow`
+- systemd templates with sandboxing (`ProtectSystem=strict`, `ProtectHome`, `NoNewPrivileges`, system call filter, no network for the backup)
+- `backup.sh`: follows symlinks when mirroring files, so exports and logs in `/var/lib/ecoflow` are included again
+- Installation, backup and restore guides rewritten for the new layout, including migration from older installations
+- Runtime folders removed from the repository (created automatically or linked)
+
 ## 1.6.1 – 2026-11-20
 
 - Energy calculation: carried-over power values are only counted if a new report follows later in the same series (`trailing_carry_over`). Previously, the last value before the inverter switched off or the connection dropped was counted for up to 20 minutes.

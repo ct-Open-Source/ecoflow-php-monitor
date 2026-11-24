@@ -48,7 +48,7 @@ php mqtt.php             # start the logger in the foreground (Ctrl+C to stop)
 
 In a second terminal: `php -S 0.0.0.0:8080 -t dashboard/public`, then open `http://<raspberry-pi>:8080/`.
 
-For permanent operation, install the systemd units as described in the [installation guide](docs/en/installation.md).
+This is fine for trying it out. For permanent operation, the [installation guide](docs/en/installation.md) sets up code in `/opt/ecoflow`, data in `/var/lib/ecoflow` and a dedicated system user `ecoflow` for the sandboxed systemd services.
 
 ## Documentation
 
@@ -74,12 +74,14 @@ dashboard/               web dashboard (only dashboard/public is served)
 backup.sh                nightly backup
 systemd/                 service and timer units
 tests/run-tests.php      automated tests
-database/ exports/ logs/ runtime data (not in the repository)
+database/ exports/ logs/ runtime data (not in the repository; symlinks to
+                         /var/lib/ecoflow in the recommended layout)
 ```
 
 ## Security notes
 
-- `config.php` contains your EcoFlow credentials and the device serial number. It is excluded via `.gitignore` – never commit or publish it.
+- `config.php` contains your EcoFlow credentials and the device serial number. It is excluded via `.gitignore` – never commit or publish it. In the recommended layout only the service user can read it.
+- Logger, dashboard and backup run as the unprivileged system user `ecoflow` with systemd sandboxing (read-only system, no access to home directories, no privilege escalation).
 - The dashboard uses PHP's built-in web server and has no login. Use it in your home network only and do not expose port 8080 to the internet.
 - The dashboard opens the database read-only and only serves the `dashboard/public` folder.
 

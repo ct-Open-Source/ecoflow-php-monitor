@@ -1,27 +1,60 @@
-# Nächtliche Sicherung des EcoFlow PHP Monitors.
-# Wird von ecoflow-backup.timer gestartet. Installation:
-#   sudo cp systemd/ecoflow-backup.service systemd/ecoflow-backup.timer /etc/systemd/system/
+# Vorlage für den empfohlenen Aufbau (siehe docs/de/installation.md):
+#   Code:   /opt/ecoflow          (gehört dem Admin-Benutzer, für alle lesbar)
+#   Daten:  /var/lib/ecoflow      (ecoflow:ecoflow, 2770; per Symlink eingebunden)
+#   Dienst: Systembenutzer ecoflow, ohne Anmeldung und ohne sudo
+# Installation:
+#   sudo cp systemd/ecoflow-*.service systemd/ecoflow-backup.timer /etc/systemd/system/
 #   sudo systemctl daemon-reload
 #   sudo systemctl enable --now ecoflow-backup.timer
-# Sofort testen:
-#   sudo systemctl start ecoflow-backup.service
+#   sudo systemctl start ecoflow-backup.service   (sofort testen)
+#
+# Sicherungsziel unten in ECOFLOW_BACKUP_DIR und ReadWritePaths eintragen.
+# Ist das Ziel ein NTFS- oder exFAT-Laufwerk, das beim Desktop-Login für einen
+# bestimmten Benutzer eingebunden wird (z. B. /media/BENUTZER/LAUFWERK), kann
+# nur dieser Benutzer dort schreiben. Dann User= auf diesen Benutzer setzen und
+# ihn in die Gruppe ecoflow aufnehmen:  sudo usermod -aG ecoflow BENUTZER
 
 [Unit]
 Description=EcoFlow PHP Monitor - Sicherung
-# Nach einem Neustart ist die SSD evtl. noch nicht eingebunden:
+# Nach einem Neustart ist ein USB-Laufwerk evtl. noch nicht eingebunden:
 # bis zu sechs Versuche im Abstand von zehn Minuten.
 StartLimitIntervalSec=2h
 StartLimitBurst=6
 
 [Service]
+Type=oneshot
 Restart=on-failure
 RestartSec=10min
-Type=oneshot
-User=ll
-Group=users
-WorkingDirectory=/home/ll/ecoflow
+User=ecoflow
+Group=ecoflow
+WorkingDirectory=/opt/ecoflow
 Environment=TZ=Europe/Berlin
-Environment=ECOFLOW_BACKUP_DIR=/media/ll/kioxia/ecoflow-backup
-ExecStart=/usr/bin/bash /home/ll/ecoflow/backup.sh
+Environment=ECOFLOW_BACKUP_DIR=/mnt/backup/ecoflow-backup
+ExecStart=/usr/bin/bash /opt/ecoflow/backup.sh
 Nice=10
 IOSchedulingClass=idle
+UMask=0007
+
+# --- Abschottung (kein Netzwerk nötig) ---
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/ecoflow
+ReadWritePaths=-/mnt/backup
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+RestrictAddressFamilies=AF_UNIX

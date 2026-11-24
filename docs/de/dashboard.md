@@ -6,7 +6,7 @@ Das Dashboard ist eine einzelne Webseite (`dashboard/public/index.html`) mit ein
 
 ```bash
 php -S 0.0.0.0:8080 -t dashboard/public            # zum Ausprobieren
-sudo systemctl enable --now ecoflow-dashboard.service   # Dauerbetrieb
+sudo systemctl enable --now ecoflow-dashboard.service   # Dauerbetrieb als Benutzer ecoflow
 ```
 
 Aufruf: `http://<raspberry-pi>:8080/`
@@ -73,4 +73,4 @@ Oberhalb aller Ansichten erscheinen Hinweise, wenn
 | `api.php?action=profile` | Tagesprofil je Monat |
 | `api.php?action=distribution` | Leistungsverteilung je Monat |
 
-Abgeschlossene Tage werden in `dashboard/cache/` zwischengespeichert, neu berechnet wird nur der laufende Tag. Der Ordner kann jederzeit gelöscht werden.
+Abgeschlossene Tage werden in `dashboard/cache/` zwischengespeichert (im empfohlenen Aufbau ein Symlink nach `/var/lib/ecoflow/cache`), neu berechnet wird nur der laufende Tag. Die Dateien darin können jederzeit gelöscht werden.

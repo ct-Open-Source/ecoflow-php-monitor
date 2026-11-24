@@ -1,9 +1,12 @@
-# Web-Dashboard für den EcoFlow PHP Monitor (nur lesend, nur im Heimnetz).
-# Benutzer und Pfade bei Bedarf anpassen, dann:
-#   sudo cp systemd/ecoflow-dashboard.service /etc/systemd/system/
+# Vorlage für den empfohlenen Aufbau (siehe docs/de/installation.md):
+#   Code:   /opt/ecoflow          (gehört dem Admin-Benutzer, für alle lesbar)
+#   Daten:  /var/lib/ecoflow      (ecoflow:ecoflow, 2770; per Symlink eingebunden)
+#   Dienst: Systembenutzer ecoflow, ohne Anmeldung und ohne sudo
+# Installation:
+#   sudo cp systemd/ecoflow-*.service systemd/ecoflow-backup.timer /etc/systemd/system/
 #   sudo systemctl daemon-reload
 #   sudo systemctl enable --now ecoflow-dashboard.service
-# Aufruf im Browser: http://<raspi>:8080/
+# Aufruf im Browser: http://<raspi>:8080/  (nur im Heimnetz verwenden)
 
 [Unit]
 Description=EcoFlow PHP Monitor - Dashboard
@@ -12,29 +15,42 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-
-User=ll
-Group=users
-
-WorkingDirectory=/home/ll/ecoflow
-
+User=ecoflow
+Group=ecoflow
+WorkingDirectory=/opt/ecoflow
 Environment=TZ=Europe/Berlin
 Environment=PHP_CLI_SERVER_WORKERS=2
-
-# Ausgeliefert wird ausschließlich dashboard/public/.
-# config.php, Datenbank und Exporte sind nicht über HTTP erreichbar.
-# -q: Seitenaufrufe nicht protokollieren (PHP-Fehler landen weiter im Journal).
-ExecStart=/usr/bin/php -q -S 0.0.0.0:8080 -t /home/ll/ecoflow/dashboard/public
-
+# Ausgeliefert wird nur dashboard/public/; -q: Seitenaufrufe nicht protokollieren.
+ExecStart=/usr/bin/php -q -S 0.0.0.0:8080 -t /opt/ecoflow/dashboard/public
 Restart=always
 RestartSec=10
-
-NoNewPrivileges=yes
-PrivateTmp=yes
-ProtectSystem=full
-
 StandardOutput=journal
 StandardError=journal
+UMask=0007
+
+# Lauscht auf Port 8080, liest den Code, schreibt nur den Zwischenspeicher.
+# --- Abschottung ---
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/ecoflow
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 
 [Install]
 WantedBy=multi-user.target

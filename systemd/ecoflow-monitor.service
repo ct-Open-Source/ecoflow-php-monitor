@@ -1,6 +1,9 @@
-# systemd-Unit für den Dauerbetrieb (Stand des produktiven Raspberry Pi).
-# Benutzer, Gruppe und Pfade bei Bedarf anpassen, dann:
-#   sudo cp systemd/ecoflow-monitor.service /etc/systemd/system/
+# Vorlage für den empfohlenen Aufbau (siehe docs/de/installation.md):
+#   Code:   /opt/ecoflow          (gehört dem Admin-Benutzer, für alle lesbar)
+#   Daten:  /var/lib/ecoflow      (ecoflow:ecoflow, 2770; per Symlink eingebunden)
+#   Dienst: Systembenutzer ecoflow, ohne Anmeldung und ohne sudo
+# Installation:
+#   sudo cp systemd/ecoflow-*.service systemd/ecoflow-backup.timer /etc/systemd/system/
 #   sudo systemctl daemon-reload
 #   sudo systemctl enable --now ecoflow-monitor.service
 
@@ -11,21 +14,40 @@ After=network-online.target
 
 [Service]
 Type=simple
-
-User=ll
-Group=users
-
-WorkingDirectory=/home/ll/ecoflow
-
+User=ecoflow
+Group=ecoflow
+WorkingDirectory=/opt/ecoflow
 Environment=TZ=Europe/Berlin
-
-ExecStart=/usr/bin/php /home/ll/ecoflow/mqtt.php
-
+ExecStart=/usr/bin/php /opt/ecoflow/mqtt.php
 Restart=always
 RestartSec=10
-
 StandardOutput=journal
 StandardError=journal
+UMask=0007
+
+# Braucht Internet für die EcoFlow-Cloud (HTTPS und MQTT über TLS).
+# --- Abschottung ---
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/ecoflow
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 
 [Install]
 WantedBy=multi-user.target

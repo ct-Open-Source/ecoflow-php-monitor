@@ -6,7 +6,7 @@ The dashboard is a single web page (`dashboard/public/index.html`) with a small 
 
 ```bash
 php -S 0.0.0.0:8080 -t dashboard/public                  # to try it out
-sudo systemctl enable --now ecoflow-dashboard.service    # permanent operation
+sudo systemctl enable --now ecoflow-dashboard.service    # permanent operation as user ecoflow
 ```
 
 Open `http://<raspberry-pi>:8080/`.
@@ -73,4 +73,4 @@ A notice appears above all views when
 | `api.php?action=profile` | daily profile per month |
 | `api.php?action=distribution` | power distribution per month |
 
-Completed days are cached in `dashboard/cache/`; only the current day is recalculated. The folder can be deleted at any time.
+Completed days are cached in `dashboard/cache/` (in the recommended layout a symlink to `/var/lib/ecoflow/cache`); only the current day is recalculated. The files in it can be deleted at any time.

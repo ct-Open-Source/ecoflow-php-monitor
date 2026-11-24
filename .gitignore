@@ -1,23 +1,20 @@
 # Zugangsdaten - niemals einchecken
 config.php
 
-# Laufzeitdaten
-database/*
-exports/*
-logs/*
-!database/.gitkeep
-!exports/.gitkeep
-!logs/.gitkeep
+# Laufzeitdaten (Ordner oder Symlinks nach /var/lib/ecoflow)
+/database
+/exports
+/logs
+/dashboard/cache
 
 # Composer-Abhängigkeiten (per "composer install" erzeugen)
 vendor/
 
-# Archive und Sicherungen
+# Archive, Sicherungen, lokale Notizen
 *.zip
 *.tar.gz
+*.bak*
 development-backups/
 chat-contexts/
 alt/
-
-# Dashboard-Zwischenspeicher
-dashboard/cache/
+AGENTS.md

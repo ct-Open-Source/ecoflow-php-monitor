@@ -4,7 +4,7 @@
 
 ## config.php
 
-Vorlage ist `config.example.php`. Die Datei `config.php` enthält Zugangsdaten und gehört nicht in ein Repository (sie steht in `.gitignore`).
+Vorlage ist `config.example.php`. Die Datei `config.php` enthält Zugangsdaten und gehört nicht in ein Repository (sie steht in `.gitignore`). Im empfohlenen Aufbau gehört sie dem Benutzer `ecoflow` mit den Rechten `0600` und wird mit `sudoedit` bearbeitet.
 
 | Schlüssel | Bedeutung | Standard |
 | --- | --- | --- |
@@ -52,6 +52,8 @@ Die mitgelieferten Einträge sind Beispiele und sollten durch eigene Werte erset
 
 ## Verzeichnisse zur Laufzeit
 
+Im empfohlenen Aufbau sind diese Ordner Symlinks nach `/var/lib/ecoflow/` (siehe [Installation](installation.md)).
+
 | Ordner | Inhalt |
 | --- | --- |
 | `database/` | `ecoflow.sqlite` (mit `-wal`/`-shm` im WAL-Modus) |
@@ -59,4 +61,4 @@ Die mitgelieferten Einträge sind Beispiele und sollten durch eigene Werte erset
 | `logs/` | `JJJJ-MM-TT.log` |
 | `dashboard/cache/` | Zwischenspeicher und Status der Datensicherung; kann jederzeit gelöscht werden |
 
-Alle Ordner werden bei Bedarf automatisch angelegt.
+Ohne Symlinks werden die Ordner bei Bedarf automatisch im Projektordner angelegt.

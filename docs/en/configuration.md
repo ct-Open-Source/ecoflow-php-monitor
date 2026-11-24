@@ -4,7 +4,7 @@
 
 ## config.php
 
-The template is `config.example.php`. `config.php` contains credentials and must not be committed (it is listed in `.gitignore`).
+The template is `config.example.php`. `config.php` contains credentials and must not be committed (it is listed in `.gitignore`). In the recommended layout it is owned by user `ecoflow` with mode `0600` and edited with `sudoedit`.
 
 | Key | Meaning | Default |
 | --- | --- | --- |
@@ -52,6 +52,8 @@ The included entries are examples; replace or delete them. When the file changes
 
 ## Runtime folders
 
+In the recommended layout these folders are symlinks to `/var/lib/ecoflow/` (see [installation](installation.md)).
+
 | Folder | Contents |
 | --- | --- |
 | `database/` | `ecoflow.sqlite` (plus `-wal`/`-shm` in WAL mode) |
@@ -59,6 +61,6 @@ The included entries are examples; replace or delete them. When the file changes
 | `logs/` | `YYYY-MM-DD.log` |
 | `dashboard/cache/` | cache and backup status; can be deleted at any time |
 
-All folders are created automatically when needed.
+Without symlinks, the folders are created automatically in the project folder when needed.
 
 > The CSV files use German number formatting (semicolon as separator, comma as decimal mark), and labels, log messages and the dashboard are in German.

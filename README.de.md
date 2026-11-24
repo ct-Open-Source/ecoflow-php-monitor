@@ -48,7 +48,7 @@ php mqtt.php             # Logger im Vordergrund starten (Strg+C beendet)
 
 In einem zweiten Terminal: `php -S 0.0.0.0:8080 -t dashboard/public`, dann im Browser `http://<raspberry-pi>:8080/` öffnen.
 
-Für den Dauerbetrieb die systemd-Dienste einrichten, siehe [Installationsanleitung](docs/de/installation.md).
+Das reicht zum Ausprobieren. Für den Dauerbetrieb richtet die [Installationsanleitung](docs/de/installation.md) den Code in `/opt/ecoflow`, die Daten in `/var/lib/ecoflow` und einen eigenen Systembenutzer `ecoflow` für die abgeschotteten systemd-Dienste ein.
 
 ## Dokumentation
 
@@ -74,12 +74,14 @@ dashboard/                Web-Dashboard (ausgeliefert wird nur dashboard/public)
 backup.sh                 nächtliche Datensicherung
 systemd/                  Dienst- und Timer-Dateien
 tests/run-tests.php       automatische Tests
-database/ exports/ logs/  Laufzeitdaten (nicht im Repository)
+database/ exports/ logs/  Laufzeitdaten (nicht im Repository; im empfohlenen
+                          Aufbau Symlinks nach /var/lib/ecoflow)
 ```
 
 ## Sicherheitshinweise
 
-- `config.php` enthält die EcoFlow-Zugangsdaten und die Seriennummer des Geräts. Die Datei ist per `.gitignore` ausgeschlossen – niemals einchecken oder weitergeben.
+- `config.php` enthält die EcoFlow-Zugangsdaten und die Seriennummer des Geräts. Die Datei ist per `.gitignore` ausgeschlossen – niemals einchecken oder weitergeben. Im empfohlenen Aufbau kann nur der Dienstbenutzer sie lesen.
+- Logger, Dashboard und Datensicherung laufen als unprivilegierter Systembenutzer `ecoflow` mit systemd-Abschottung (schreibgeschütztes System, kein Zugriff auf Home-Verzeichnisse, keine Rechteausweitung).
 - Das Dashboard nutzt den eingebauten PHP-Webserver und hat keine Anmeldung. Es ist nur für das Heimnetz gedacht; Port 8080 nicht ins Internet freigeben.
 - Das Dashboard öffnet die Datenbank nur lesend und liefert ausschließlich den Ordner `dashboard/public` aus.
 

@@ -6,7 +6,7 @@
 # der Logger schreibt), prüft die Kopie und legt sie komprimiert ab.
 # Exporte, Logs und Konfiguration werden zusätzlich gespiegelt.
 #
-# Ziel:  $ECOFLOW_BACKUP_DIR  (Standard: /media/ll/kioxia/ecoflow-backup)
+# Ziel:  $ECOFLOW_BACKUP_DIR  (Standard: /mnt/backup/ecoflow-backup)
 # Status: dashboard/cache/backup-status.json (wird im Dashboard angezeigt)
 #
 # Aufruf: bash backup.sh
@@ -15,7 +15,7 @@
 set -uo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TARGET="${ECOFLOW_BACKUP_DIR:-/media/ll/kioxia/ecoflow-backup}"
+TARGET="${ECOFLOW_BACKUP_DIR:-/mnt/backup/ecoflow-backup}"
 KEEP_DAYS="${ECOFLOW_BACKUP_KEEP:-30}"
 STATUS_DIR="$PROJECT_DIR/dashboard/cache"
 STATUS_FILE="$STATUS_DIR/backup-status.json"
@@ -41,13 +41,14 @@ fail() {
     exit 1
 }
 
-# Zielverzeichnis vorhanden und beschreibbar? (Die SSD wird beim
-# Desktop-Login eingebunden; ohne sie darf nicht auf / gesichert werden.)
+# Zielverzeichnis vorhanden und beschreibbar? Liegt das Ziel unter /media
+# oder /mnt, muss dort ein Laufwerk eingebunden sein - sonst würde die
+# Sicherung im leeren Ordner auf der System-SSD landen.
 TARGET_PARENT="$(dirname "$TARGET")"
 if [ ! -d "$TARGET_PARENT" ]; then
     fail "Sicherungslaufwerk nicht gefunden: $TARGET_PARENT"
 fi
-if [[ "$TARGET_PARENT" == /media/* ]] && ! mountpoint -q "$TARGET_PARENT"; then
+if [[ "$TARGET_PARENT" == /media/* || "$TARGET_PARENT" == /mnt/* ]] && ! mountpoint -q "$TARGET_PARENT"; then
     fail "Sicherungslaufwerk ist nicht eingebunden: $TARGET_PARENT"
 fi
 mkdir -p "$TARGET/database" "$TARGET/files" || fail "Zielordner nicht anlegbar: $TARGET"
@@ -72,7 +73,9 @@ size="$(stat -c %s "$DEST")"
 
 # 2. Exporte, Logs, Konfiguration und Code spiegeln (ohne Löschen)
 #    NTFS kennt keine Unix-Rechte, daher nur Inhalte und Zeiten.
-rsync -rt --modify-window=2 \
+#    -L folgt Symlinks: exports/ und logs/ können auf ein Datenverzeichnis
+#    wie /var/lib/ecoflow zeigen (siehe Installationsanleitung).
+rsync -rtL --modify-window=2 \
     --exclude 'vendor/' --exclude 'database/' --exclude 'dashboard/cache/' \
     "$PROJECT_DIR/" "$TARGET/files/" \
     || fail "Spiegeln der Dateien fehlgeschlagen"
