@@ -37,7 +37,7 @@ Das Projekt ist für den Raspberry Pi geschrieben und begleitet einen Artikel in
 
 ```bash
 sudo apt install php-cli php-curl php-sqlite3 php-mbstring composer git sqlite3 rsync
-git clone https://github.com/ll-ct/ecoflow-php-monitor.git ~/ecoflow
+git clone https://github.com/ct-Open-Source/ecoflow-php-monitor.git ~/ecoflow
 cd ~/ecoflow
 composer install --no-dev
 cp config.example.php config.php

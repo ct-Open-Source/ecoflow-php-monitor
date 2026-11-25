@@ -48,7 +48,7 @@ sudo chmod -R 2770 /var/lib/ecoflow
 # code
 sudo mkdir /opt/ecoflow
 sudo chown "$USER:$USER" /opt/ecoflow
-git clone https://github.com/ll-ct/ecoflow-php-monitor.git /opt/ecoflow
+git clone https://github.com/ct-Open-Source/ecoflow-php-monitor.git /opt/ecoflow
 cd /opt/ecoflow
 composer install --no-dev
 composer check-platform-reqs
