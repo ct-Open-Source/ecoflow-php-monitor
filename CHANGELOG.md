@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.3 – 2026-11-25
+
+- `backup.sh`: detects a missing backup drive by comparing device IDs instead of using `mountpoint`. With `ReadWritePaths=` in the systemd unit, the target folder is bind-mounted inside the service, so `mountpoint` reported it as mounted even when the drive was not connected. The backup then failed with a misleading "cannot create target folder" error instead of "backup drive is not mounted".
+
 ## 1.6.2 – 2026-11-24
 
 - Recommended layout for permanent operation: code in `/opt/ecoflow`, data in `/var/lib/ecoflow` (linked via symlinks), services as the unprivileged system user `ecoflow`

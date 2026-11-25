@@ -44,11 +44,15 @@ fail() {
 # Zielverzeichnis vorhanden und beschreibbar? Liegt das Ziel unter /media
 # oder /mnt, muss dort ein Laufwerk eingebunden sein - sonst würde die
 # Sicherung im leeren Ordner auf der System-SSD landen.
+# Geprüft wird über die Geräte-ID, nicht mit mountpoint: ReadWritePaths= in
+# der systemd-Unit legt den Ordner als Bind-Mount an, sodass mountpoint ihn
+# auch ohne eingestecktes Laufwerk für eingebunden hält.
 TARGET_PARENT="$(dirname "$TARGET")"
 if [ ! -d "$TARGET_PARENT" ]; then
     fail "Sicherungslaufwerk nicht gefunden: $TARGET_PARENT"
 fi
-if [[ "$TARGET_PARENT" == /media/* || "$TARGET_PARENT" == /mnt/* ]] && ! mountpoint -q "$TARGET_PARENT"; then
+if [[ "$TARGET_PARENT" == /media/* || "$TARGET_PARENT" == /mnt/* ]] \
+   && [ "$(stat -c %d "$TARGET_PARENT")" = "$(stat -c %d /)" ]; then
     fail "Sicherungslaufwerk ist nicht eingebunden: $TARGET_PARENT"
 fi
 mkdir -p "$TARGET/database" "$TARGET/files" || fail "Zielordner nicht anlegbar: $TARGET"
