@@ -79,6 +79,9 @@ section[hidden] { display: none; }
 .tile .value small { font-size: 14px; font-weight: 500; color: var(--text-secondary); margin-left: 3px; }
 .tile .sub { font-size: 12.5px; line-height: 1.35; color: var(--text-muted); margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .tile.hero { grid-column: span 2; }
+/* Wert älter als 5 Minuten: ausgegraut, damit er nicht als aktuell gelesen wird */
+.tile.stale { background: transparent; border-style: dashed; }
+.tile.stale .value, .tile.stale .value small { color: var(--text-muted); }
 .tile.compact .value { font-size: 19px; padding-top: 4px; }
 .tile.hero .value { font-size: 38px; line-height: 1.15; }
 .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px 10px; margin-bottom: 16px; }
@@ -615,7 +618,7 @@ function barChart(container, opts) {
 function tiles(container, list) {
   container.replaceChildren();
   for (const t of list) {
-    const d = el("div", { class: "tile" + (t.hero ? " hero" : "") + (t.compact ? " compact" : "") });
+    const d = el("div", { class: "tile" + (t.hero ? " hero" : "") + (t.compact ? " compact" : "") + (t.stale ? " stale" : "") });
     d.append(el("div", { class: "label" }, t.label));
     const v = el("div", { class: "value" }, t.value);
     if (t.unit) v.append(el("small", {}, t.unit));
@@ -735,16 +738,22 @@ async function loadLive() {
     txt.textContent = ageMin == null ? "keine Daten" :
       ageMin <= 3 ? `aktuell · ${timeOf(lastReport)} Uhr` : `letzte Meldung vor ${ageText(ageMin)} (${fmtDateShort.format(new Date(lastReport * 1000))}, ${timeOf(lastReport)} Uhr)`;
 
+    // Nach mehr als 5 Minuten ohne Meldung gelten alle Live-Werte als veraltet:
+    // ausgegraut und mit dem Zeitpunkt der letzten Meldung versehen.
+    const stale = ageMin != null && ageMin > 5;
+    const stampTxt = lastReport == null ? "" :
+      (localDateStr(new Date(lastReport * 1000)) === localDateStr() ? "" : fmtDateShort.format(new Date(lastReport * 1000)) + ", ") + timeOf(lastReport) + " Uhr";
+    const liveSub = (txt) => stale ? `Stand ${stampTxt}` + (txt ? ` · ${txt}` : "") : txt;
     const rssi = l.wifiRssi;
     const rssiTxt = rssi == null ? "" : rssi >= -60 ? "gut" : rssi >= -75 ? "mittel" : "schwach";
     tiles($("live-tiles"), [
-      { hero: true, label: "Leistung jetzt", value: fmtW(l.pvTotalPower), unit: "W", sub: ageMin != null && ageMin > 5 ? `letzter Wert von ${timeOf(lastReport)} Uhr – seitdem keine Meldung` : l.status === "PANEL_FEED_GRID" ? "speist ein" : (l.status || "Status unbekannt") },
-      { label: "Modul 1", value: fmtW(l.pv1Power), unit: "W", sub: l.pv1Voltage ? n1.format(l.pv1Voltage) + " V" : "" },
-      { label: "Modul 2", value: fmtW(l.pv2Power), unit: "W", sub: l.pv2Voltage ? n1.format(l.pv2Voltage) + " V" : "" },
+      { hero: true, stale, label: stale ? "Leistung zuletzt" : "Leistung jetzt", value: fmtW(l.pvTotalPower), unit: "W", sub: stale ? `letzte Meldung ${stampTxt} – seitdem keine Meldung` : l.status === "PANEL_FEED_GRID" ? "speist ein" : (l.status || "Status unbekannt") },
+      { label: "Modul 1", stale, value: fmtW(l.pv1Power), unit: "W", sub: liveSub(l.pv1Voltage ? n1.format(l.pv1Voltage) + " V" : "") },
+      { label: "Modul 2", stale, value: fmtW(l.pv2Power), unit: "W", sub: liveSub(l.pv2Voltage ? n1.format(l.pv2Voltage) + " V" : "") },
       { label: "Heute erzeugt", ...energyParts(s.energyKwh), sub: s.freshMinutesShare != null ? `${n0.format(s.freshMinutesShare * 100)} % der Minuten neu gemessen` : s.points + " Messpunkte" },
       { label: "Heutiges Maximum", value: fmtW(s.maxPower), unit: "W", sub: s.maxTime ? timeOf(s.maxTime) + " Uhr" : "" },
-      { label: "Netz", value: l.gridVoltage ? n1.format(l.gridVoltage) : "–", unit: "V", sub: l.gridFrequency ? n2.format(l.gridFrequency) + " Hz" : "" },
-      { label: "WLAN", value: rssi == null ? "–" : String(rssi), unit: "dBm", sub: rssiTxt },
+      { label: "Netz", stale, value: l.gridVoltage ? n1.format(l.gridVoltage) : "–", unit: "V", sub: liveSub(l.gridFrequency ? n2.format(l.gridFrequency) + " Hz" : "") },
+      { label: "WLAN", stale, value: rssi == null ? "–" : String(rssi), unit: "dBm", sub: liveSub(rssiTxt) },
     ]);
     dayCharts(d.today, $("live-chart"), $("live-legend"));
   } catch (e) {

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.4 – 2026-11-27
+
+- Dashboard live view: if no report has arrived for more than 5 minutes, the tiles for power, modules, grid and Wi-Fi are greyed out and show the time of the last report ("Stand 26.11., 16:05 Uhr"). Previously only the main tile indicated this, so module voltages from the previous evening looked like current values. The main tile is then labelled "Leistung zuletzt" instead of "Leistung jetzt".
+
 ## 1.6.3 – 2026-11-25
 
 - `backup.sh`: detects a missing backup drive by comparing device IDs instead of using `mountpoint`. With `ReadWritePaths=` in the systemd unit, the target folder is bind-mounted inside the service, so `mountpoint` reported it as mounted even when the drive was not connected. The backup then failed with a misleading "cannot create target folder" error instead of "backup drive is not mounted".
